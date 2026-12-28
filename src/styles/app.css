@@ -70,7 +70,7 @@ textarea.field { resize: vertical; min-height: 5.5rem; }
 .nav nav { display: flex; gap: .3rem; } .nav nav a { padding: .55rem .85rem; border-radius: 10px; color: var(--color-soft); font-weight: 540; transition: color .2s, background-color .2s; } .nav nav a:hover { color: #fff; background: #b9d0ff1a; }
 .brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.25rem; letter-spacing: -.025em; } .brand svg { width: 1.75rem; }
 
-.hero { height: 280svh; } .h-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.hero { height: 280svh; } .h-pin { position: sticky; top: 0; height: 100svh; overflow: clip; }
 .h-ghost { position: absolute; inset: 0; width: 100%; height: 100%; animation: up 1.2s var(--ease-out) both; } @keyframes up { from { transform: translateY(38%); } }
 .h-copy { z-index: 3; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding-top: 2rem; } .h-copy { pointer-events: none; } .h-copy a, .h-copy button { pointer-events: auto; } .h-copy .display { max-width: 6.6em; } .h-copy .lede { margin: 1.8rem 0 2rem; max-width: 23rem; color: #dbe3ff; } .acts { display: flex; flex-wrap: wrap; gap: .75rem; }
 .h-win { position: absolute; z-index: 2; right: calc(28.5vw - 13.5rem); top: calc(100svh - min(25.5rem, 47svh)); width: 27rem; }
@@ -143,7 +143,7 @@ textarea.field { resize: vertical; min-height: 5.5rem; }
 @media (max-width: 860px) {
   .display { font-size: clamp(3rem, 15.4vw, 5rem); } .head { font-size: clamp(2.5rem, 11.4vw, 4rem); }
   .nav nav { display: none; }
-  .hero { height: 260svh; } .h-copy { justify-content: flex-start; padding-top: 5.9rem; } .h-copy .lede { margin: 1.1rem 0 1.25rem; font-size: 1.12rem; max-width: 19rem; } .acts .btn { min-height: 3.1rem; padding: 0 1.3rem; font-size: 1rem; }
+  .hero { height: 340svh; } .h-copy { justify-content: flex-start; padding-top: 5.9rem; } .h-copy .lede { margin: 1.1rem 0 1.25rem; font-size: 1.12rem; max-width: 19rem; } .acts .btn { min-height: 3.1rem; padding: 0 1.3rem; font-size: 1rem; }
   .h-win { right: 1.25rem; left: 1.25rem; width: auto; top: 78svh; bottom: auto; }
   .two, .s-head, .i-head { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; } .two { gap: 2.4rem; } .two.flip > :first-child { order: 0; }
   .t-pin { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 1rem; padding: 5.4rem 0 1.6rem; } .t-list { display: grid; } .t-list li { grid-area: 1/1; opacity: 0; transform: translateY(14px); transition: .35s; pointer-events: none; } .t-list li[data-on=true] { opacity: 1; transform: none; } .t-list h2 { font-size: clamp(2rem, 9.4vw, 3rem); line-height: 1.02; } .t-list li > div { grid-template-rows: 1fr; } .t-list li > div p, .t-list [data-on=true] > div p { padding: .5rem 0 0; font-size: 1.02rem; line-height: 1.4; }

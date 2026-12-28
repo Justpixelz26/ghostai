@@ -27,30 +27,32 @@ const FAQ: [string, string][] = [
 ];
 const Launch = ({ children = "Launch app" }: { children?: string }) => <Link href="/app" className="btn btn-main btn-lg">{children}</Link>;
 
+/** On phones the ghost and its chat first slide up into full view. */
+const lift = (v: number) => { const x = Math.min(1, v / 0.17); return x * x * (3 - 2 * x); };
 /** The hero. Scrolling flies into the ghost's left eye, and the rest of the site is inside. */
 function Hero() {
   const sec = useRef<HTMLElement>(null), p = useRef(0);
   useEffect(() => {
     const el = sec.current!, copy = el.querySelector<HTMLElement>(".h-copy")!, win = el.querySelector<HTMLElement>(".h-win")!, inn = el.querySelector<HTMLElement>(".h-in")!;
     const f = () => {
-      const v = (p.current = through(el)), a = Math.min(1, v / 0.3), b = Math.max(0, Math.min(1, (v - 0.66) / 0.14));
-      copy.style.opacity = `${1 - a}`; copy.style.transform = `translateY(${-a * 70}px)`; copy.style.visibility = a >= 1 ? "hidden" : "visible";
-      win.style.opacity = `${1 - a * a}`; win.style.transform = `translateY(${a * 45}vh) scale(${1 - a * 0.12})`; win.style.visibility = a >= 1 ? "hidden" : "visible";
+      const v = (p.current = through(el)), small = innerWidth <= 860, A = lift(v), c = small ? Math.min(1, v / 0.15) : Math.min(1, v / 0.3), a = small ? Math.max(0, Math.min(1, (v - 0.36) / 0.14)) : c, b = Math.max(0, Math.min(1, (v - 0.66) / 0.14));
+      copy.style.opacity = `${1 - c}`; copy.style.transform = `translateY(${-c * 70}px)`; copy.style.visibility = c >= 1 ? "hidden" : "visible";
+      win.style.opacity = `${1 - a * a}`; win.style.transform = `translateY(${a * 45 - (small ? A * 37 : 0)}svh) scale(${1 - a * 0.12})`; win.style.visibility = a >= 1 ? "hidden" : "visible";
       inn.style.opacity = `${b}`; inn.style.transform = `scale(${0.86 + b * 0.14})`;
     };
     f(); addEventListener("scroll", f, { passive: true }); addEventListener("resize", f);
     return () => { removeEventListener("scroll", f); removeEventListener("resize", f); };
   }, []);
   const view = (w: number, h: number) => {
-    const wide = w > 860, r = h / w, z = Math.max(0, Math.min(1, (p.current - 0.04) / 0.66)), e = z * z * (3 - 2 * z);
+    const wide = w > 860, r = h / w, z = Math.max(0, Math.min(1, wide ? (p.current - 0.04) / 0.66 : (p.current - 0.38) / 0.34)), e = z * z * (3 - 2 * z);
     // the ghost starts large at the right on computers, and across the width on phones
-    const w0 = wide ? Math.max(560, 372 / Math.max(0.5, r) * 1.02) : 330, cx = wide ? 207 - w0 * 0.215 : 207, cy = wide ? 14 + (w0 * r) / 2 - w0 * r * 0.1 : 22 + w0 * r * (0.5 - (h < 740 ? 0.52 : 0.49));
+    const w0 = wide ? Math.max(560, 372 / Math.max(0.5, r) * 1.02) : 330, cx = wide ? 207 - w0 * 0.215 : 207, cy = wide ? 14 + (w0 * r) / 2 - w0 * r * 0.1 : 22 + w0 * r * (0.5 - (h < 740 ? 0.52 : 0.49) + 0.37 * lift(p.current));
     const s = Math.exp(Math.log(Math.min(22, 21 / r) / w0) * e), W = w0 * s, X = EYES[0][0] + (cx - EYES[0][0]) * s, Y = 137 + (cy - 137) * s;
     return `${X - W / 2} ${Y - (W * r) / 2} ${W} ${W * r}`;
   };
   return (
     <section ref={sec} className="hero" id="start"><div className="h-pin">
-      <Ghost className="h-ghost" view={view} calm={() => Math.min(1, p.current * 7)} />
+      <Ghost className="h-ghost" view={view} calm={() => Math.max(0, Math.min(1, innerWidth > 860 ? p.current * 7 : (p.current - 0.3) * 9))} />
       <div className="wrap h-copy"><Rise as="h1" className="display" now>{"It knows. It\u00a0won't\u00a0tell."}</Rise><p className="lede">Private AI chat and Solana agents that run on your own device.</p><div className="acts"><Launch /><a className="btn btn-side btn-lg" href="#tour">See it work</a></div>{SITE.contractAddress && <div className="mt-6"><Copy text={SITE.contractAddress} label={`$${SITE.ticker} contract address`} /></div>}</div>
       <div className="h-win"><HeroChat onAct={(ok) => mood(ok ? "nod" : "shake")} /></div>
       <p className="h-in display" aria-hidden="true">Come inside.</p>

@@ -155,8 +155,8 @@ export default function Network() {
         <form className="mx-auto w-full max-w-[46rem] px-3 pb-3 sm:px-6 sm:pb-5" onSubmit={(e) => { e.preventDefault(); void send(); }}>
           {note && <p role="status" className="mb-2 text-warn">{note}</p>}
           {!running && waiting && (l.loading || l.error) && <div className="mb-3"><Progress /></div>}
-          <div className="flex items-end gap-2 rounded-[10px] border border-[#555b62] bg-panel p-1.5 focus-within:border-sky">
-            <textarea ref={box} rows={1} className="max-h-[200px] min-h-11 flex-1 resize-none bg-transparent px-2.5 py-2.5 !outline-none placeholder:text-[#a5aaae]" aria-label="Your message" placeholder="Write a message" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }} />
+          <div className="flex items-end gap-2 rounded-[10px] border border-[#56629f] bg-panel p-1.5 focus-within:border-sky">
+            <textarea ref={box} rows={1} className="max-h-[200px] min-h-11 flex-1 resize-none bg-transparent px-2.5 py-2.5 !outline-none placeholder:text-[#a5b0dd]" aria-label="Your message" placeholder="Write a message" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }} />
             {running ? <button type="button" className="btn btn-main !min-h-11 w-11 !p-0" aria-label="Stop" onClick={() => live.get(conv.id)?.abort()}><Square size={16} fill="currentColor" aria-hidden /></button>
               : <button className="btn btn-main !min-h-11 w-11 !p-0" aria-label="Send" disabled={!text.trim() || !!l.loading}><ArrowUp size={20} aria-hidden /></button>}
           </div>

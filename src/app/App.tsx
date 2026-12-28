@@ -1,3 +1,4 @@
+import { Mark } from "../ghost/Ghost";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bot, Landmark, LockKeyhole, MessageSquareText, Settings2 } from "lucide-react";
 import { Link, Redirect, Route, Switch, useLocation } from "wouter";
@@ -36,7 +37,7 @@ export default function App() {
   return (
     <div className="shell">
       <aside className="side">
-        <Link href="/" className="px-3 text-[1.25rem] font-semibold tracking-[-0.03em]">{SITE.name}</Link>
+        <Link href="/" className="brand px-3 text-[1.25rem] font-semibold tracking-[-0.03em]"><Mark />{SITE.name}</Link>
         <nav className="mt-6 grid gap-1" aria-label="App">{NAV.map(([p, n, , I]) => <Link key={p} href={p} aria-current={on(p)}><I size={19} strokeWidth={1.75} aria-hidden /> {n}</Link>)}</nav>
         <div className="mt-auto grid gap-2 px-1"><WalletButton /><Link href="/docs" className="btn btn-text btn-sm !justify-start">Docs</Link></div>
       </aside>

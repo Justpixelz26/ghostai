@@ -1,3 +1,4 @@
+import { Mark } from "../ghost/Ghost";
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { SITE } from "../config";
@@ -6,7 +7,7 @@ export default function Docs() {
   useEffect(() => { document.title = `Docs | ${SITE.name}`; if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); else scrollTo(0, 0); }, []);
   return (
     <div className="mx-auto max-w-6xl px-5 pb-24">
-      <header className="flex items-center justify-between py-4"><Link href="/" className="text-[1.3rem] font-semibold tracking-[-0.03em]">{SITE.name}</Link><Link href="/app" className="btn btn-main btn-sm">Launch</Link></header>
+      <header className="flex items-center justify-between py-4"><Link href="/" className="brand text-[1.3rem] font-semibold tracking-[-0.03em]"><Mark />{SITE.name}</Link><Link href="/app" className="btn btn-main btn-sm">Launch</Link></header>
       <div className="mt-6 gap-14 lg:grid lg:grid-cols-[13rem_1fr]">
         <nav aria-label="On this page" className="mb-8 lg:sticky lg:top-8 lg:mb-0 lg:self-start"><ul className="columns-2 gap-6 lg:columns-1">{TOC.map(([i, n]) => <li key={i}><a className="block py-1.5 text-soft hover:text-text" href={`#${i}`}>{n}</a></li>)}</ul></nav>
         <main className="doc">

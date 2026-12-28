@@ -1,0 +1,7 @@
+/** Real readings, saved so the page has something true to show before anyone presses Check. Sources: DEX Screener and RugCheck. */
+export type Reading = { address: string; symbol: string; name: string; taken: string; mint: string | null; freeze: string | null; price?: string; cap?: string; liquidity?: string; volume?: string; change?: string; since?: string; largest?: string; ten?: string; link: string };
+export const SAVED: Reading[] = [
+  { address: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", symbol: "JUP", name: "Jupiter", taken: "Dec 28, 2026", mint: null, freeze: null, price: "$0.1876", cap: "$638.4M", liquidity: "$2.48M", volume: "$824K", change: "-2.94%", since: "Jan 2024", largest: "24.8%", ten: "64.2%", link: "https://dexscreener.com/solana/c8gr6auuq9hedsyjzoepncdjpojpzwqg5mtqbeounnwg" },
+  { address: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", symbol: "BONK", name: "Bonk", taken: "Dec 28, 2026", mint: null, freeze: null, price: "$0.000001832", cap: "$161.3M", liquidity: "$617K", volume: "$310K", change: "-5.72%", since: "Dec 2022", largest: "10.9%", ten: "40.5%", link: "https://dexscreener.com/solana/5zpyutju9ee6jfymdgok7f6s5kczqtc9fomp3uekuya9" },
+  { address: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", name: "USD Coin", taken: "Dec 28, 2026", mint: "BJE5…5ruG", freeze: "7dGb…Crar", link: "https://solscan.io/token/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" },
+];

@@ -1,0 +1,3 @@
+export const BODY = "M200 20C292 20 340 88 344 172C348 246 366 300 380 346C390 380 372 398 346 388C324 379 312 372 292 384C270 398 250 400 230 384C210 368 194 368 174 384C154 400 132 398 112 384C92 372 78 380 56 388C30 398 12 380 20 346C34 300 52 246 56 172C60 88 108 20 200 20Z";
+/** The logo: a ghost with two text-cursor eyes. */
+export const Mark = ({ className = "" }: { className?: string }) => <svg className={className} viewBox="14 14 372 384" aria-hidden="true"><path d={BODY} fill="var(--ghost)" /><rect x="140" y="128" width="40" height="104" rx="20" fill="var(--hole)" /><rect x="222" y="128" width="40" height="104" rx="20" fill="var(--hole)" /></svg>;

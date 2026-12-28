@@ -71,7 +71,7 @@ function RunView({ r }: { r: Run }) {
   const l = useLoad();
   return (
     <article className="panel px-5 py-4" aria-busy={live}>
-      <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1 basis-60"><h3 className="break-words font-semibold">{r.goal}</h3><p className="hint">{r.trigger === "schedule" ? "On schedule, " : ""}{ago(r.started)}{r.ended ? `, took ${Math.max(1, Math.round((r.ended - r.started) / 1000))} s` : ""}</p></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1 basis-60"><h3 className="font-semibold [overflow-wrap:anywhere]">{r.goal}</h3><p className="hint">{r.trigger === "schedule" ? "On schedule, " : ""}{ago(r.started)}{r.ended ? `, took ${Math.max(1, Math.round((r.ended - r.started) / 1000))} s` : ""}</p></div>
         {live && <div className="flex gap-2">{r.status === "paused" ? <button className="btn btn-side btn-sm" onClick={() => resume(r.id)}><Play size={15} aria-hidden /> Resume</button> : <button className="btn btn-side btn-sm" onClick={() => pause(r.id)}><Pause size={15} aria-hidden /> Pause</button>}<button className="btn btn-side btn-sm" onClick={() => cancel(r.id)}><Square size={13} aria-hidden /> Cancel</button></div>}</div>
       {r.steps.length > 0 && <ol className="rows mt-2">{r.steps.map((s, i) => <StepRow key={i} s={s} runId={r.id} />)}</ol>}
       {live && r.status === "running" && !r.answer && <div className="mt-3" role="status">{l.loading ? <Progress /> : <p className="text-soft">{r.ref.model ? "Deciding what to do next…" : "Collecting data…"}</p>}</div>}
@@ -110,7 +110,7 @@ export function AgentPage() {
       </div>
       <div className="mt-6 flex gap-1.5" role="tablist">{(["work", "memory", "wallet"] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={`btn btn-sm ${tab === k ? "bg-raised" : "text-soft"}`} onClick={() => setTab(k)}>{k === "work" ? "Work" : k === "memory" ? `Memory${notes.length ? ` (${notes.length})` : ""}` : "Wallet"}</button>)}</div>
 
-      {tab === "work" && <div className="mt-5 grid gap-5">
+      {tab === "work" && <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5">
         <form onSubmit={(e) => { e.preventDefault(); void run(); }}>
           <label className="label" htmlFor="goal">Task</label>
           <div className="flex flex-wrap gap-3"><input id="goal" className="field !w-auto min-w-0 flex-1 basis-64" value={goal} placeholder={exampleFor(a)} onChange={(e) => setGoal(e.target.value)} /><button className="btn btn-main" disabled={busy || !!live || a.paused || (!goal.trim() && !a.objective)}>Run</button></div>

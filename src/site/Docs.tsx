@@ -1,4 +1,4 @@
-import { Mark } from "../ghost/Ghost";
+import { Mark } from "../ghost/Mark";
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { SITE } from "../config";

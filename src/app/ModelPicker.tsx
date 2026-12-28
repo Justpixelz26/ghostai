@@ -51,7 +51,7 @@ export function ModelPicker({ value, onPick, agents = false }: { value: ModelRef
                 <li key={m.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
                   <div className="min-w-0 flex-1 basis-56">
                     <p className="font-semibold">{m.name} <span className="font-normal text-soft">{m.maker}, {size(m.size)}</span></p>
-                    <p className="hint">{m.note} {f && f.fit !== "good" ? <span className={f.fit === "no" ? "text-bad" : "text-warn"}>{f.why}</span> : null}</p>
+                    <p className="hint">{m.note} {d?.ok && f && f.fit !== "good" ? <span className={f.fit === "no" ? "text-bad" : "text-warn"}>{f.why}</span> : null}</p>
                     <a className="link hint" href={m.licenseUrl} target="_blank" rel="noopener noreferrer">{m.license}</a>
                   </div>
                   <div className="flex items-center gap-2">

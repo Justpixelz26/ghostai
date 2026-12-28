@@ -1,4 +1,4 @@
-import { Mark } from "../ghost/Ghost";
+import { Mark } from "../ghost/Mark";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bot, Landmark, LockKeyhole, MessageSquareText, Settings2 } from "lucide-react";
 import { Link, Redirect, Route, Switch, useLocation } from "wouter";

@@ -1,0 +1,184 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { ArrowLeft, Pause, Play, Settings2, Square } from "lucide-react";
+import { Link, useLocation, useParams, useSearch } from "wouter";
+import { modelName } from "../lib/inference";
+import { approve, cancel, liveFor, onRuns, pause, resume, start } from "../lib/runner";
+import { explorer } from "../lib/solana";
+import { exampleFor, newAgent, TEMPLATES } from "../lib/templates";
+import { PERM_ABOUT, short, TOOLS, toolByName } from "../lib/tools";
+import { isAddress } from "../lib/solana";
+import { uid, type Agent, type Memory, type Perm, type PermClass, type Run, type Step, type WatchEvent } from "../lib/types";
+import * as V from "../lib/vault";
+import { AgentWalletPanel } from "./AgentWallet";
+import { Badge, willUse } from "./Badge";
+import { ModelPicker, Progress } from "./ModelPicker";
+import { useLoad, useStore, useWallet } from "./state";
+import { ago, Confirm, Dialog, Err, Said, save, useAct } from "./ui";
+
+let tick = 0;
+const useRuns = () => useSyncExternalStore((f) => onRuns(() => { tick++; f(); }), () => tick);
+/** True online status: a browser agent is only as awake as this tab. */
+export function status(a: Agent, run?: Run) {
+  if (run) return run.status === "waiting" ? ["Waiting for your answer", "text-warn"] : run.status === "paused" ? ["Paused mid-run", "text-warn"] : ["Working now", "text-good"];
+  if (a.paused) return ["Paused", "text-soft"];
+  if (a.schedule) return [`Checks every ${every(a.schedule.everyMinutes)} while this app is open`, "text-good"];
+  return ["Ready", "text-soft"];
+}
+const every = (m: number) => (m < 60 ? `${m} min` : m === 60 ? "hour" : m === 1440 ? "day" : `${m / 60} hours`);
+
+export function AgentList() {
+  const agents = useStore<Agent>("agents");
+  useRuns();
+  const [, go] = useLocation();
+  const w = useWallet();
+  const make = async (k: string | null) => { const t = TEMPLATES.find((x) => x.key === k) ?? null; const a = newAgent(t, { mode: "local", model: "" }, w.session ?? undefined); if (!t) a.name = "New agent"; await V.put("agents", a); go(`/app/agents/${a.id}${t && t.key !== "watcher" ? "" : "?edit"}`); };
+  if (!agents) return <div className="page"><p role="status">Opening…</p></div>;
+  return (
+    <div className="page">
+      <h1 className="title">Ghost Agents</h1>
+      {agents.length > 0 && <ul className="rows panel mt-6">
+        {agents.sort((a, b) => b.created - a.created).map((a) => { const r = liveFor(a.id), [t, c] = status(a, r); return <li key={a.id}><Link href={`/app/agents/${a.id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-4 hover:bg-raised/50"><span className="min-w-0"><span className="block truncate font-semibold">{a.name}</span><span className="hint">{willUse(a.ref)}{a.ref.model && a.ref.mode !== "ironclaw" ? `, ${modelName(a.ref)}` : ""}</span></span><span className={c}>{t}</span></Link></li>; })}
+      </ul>}
+      <h2 className="sub mt-10">{agents.length ? "Create another" : "Create your first agent"}</h2>
+      <p className="mt-1 max-w-prose text-soft">Start from one of these and change anything later. Agents work while this app is open.</p>
+      <ul className="rows mt-4">
+        {TEMPLATES.map((t) => <li key={t.key} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4"><div className="max-w-prose flex-1 basis-64"><p className="font-semibold">{t.name}</p><p className="text-soft">{t.about}</p></div><button className="btn btn-side" onClick={() => void make(t.key)}>Create {t.name.replace("Ghost ", "")}</button></li>)}
+        <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4"><div className="max-w-prose flex-1 basis-64"><p className="font-semibold">Your own agent</p><p className="text-soft">Write its instructions and choose its tools yourself.</p></div><button className="btn btn-side" onClick={() => void make(null)}>Create from scratch</button></li>
+      </ul>
+    </div>
+  );
+}
+
+function StepRow({ s, runId }: { s: Step; runId: string }) {
+  if (s.kind === "note") return <li className="py-3 text-soft">{s.text}</li>;
+  const t = toolByName(s.tool);
+  const rows = (s.data as { rows?: [string, string][] } | undefined)?.rows;
+  const flags = (s.data as { flags?: string[] } | undefined)?.flags;
+  const word = { running: "Working…", ok: "", error: "Failed", denied: "Not allowed", waiting: "Needs your answer" }[s.status];
+  const inp = s.input && typeof s.input === "object" ? Object.values(s.input).map((v) => (isAddress(v) ? short(v) : String(v))).join(", ").slice(0, 160) : "";
+  return (
+    <li className="py-3.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4"><p className="min-w-0"><span className="font-semibold">{t?.label ?? (s.tool === "check_wallet" ? "Check wallet" : "Unknown tool")}</span> <span className="break-words text-soft">{inp}</span></p><span className={s.status === "error" || s.status === "denied" ? "text-bad" : s.status === "waiting" ? "text-warn" : "text-soft"}>{word}</span></div>
+      {s.status === "waiting" && t && <div className="mt-3"><p>{PERM_ABOUT[t.cls].about} Allow this step?</p><div className="mt-3 flex gap-3"><button className="btn btn-main btn-sm" onClick={() => approve(runId, true)}>Allow once</button><button className="btn btn-side btn-sm" onClick={() => approve(runId, false)}>Don't allow</button></div></div>}
+      {rows ? <dl className="tnum mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">{rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4"><dt className="text-soft">{k}</dt><dd className="text-right">{v}</dd></div>)}</dl> : s.output && <p className="mt-1.5 line-clamp-6 whitespace-pre-wrap break-words text-soft">{s.output}</p>}
+      {flags && (flags.length ? <ul className="mt-3 list-disc pl-5 text-warn">{flags.map((f) => <li key={f}>{f}</li>)}</ul> : <p className="mt-3 text-soft">No risk signals in these checks. That does not mean the token is safe.</p>)}
+      {s.sources?.length ? <p className="hint mt-2">{s.sources.map((x, i) => <span key={x.url}>{i ? ", " : "From "}<a className="link" href={x.url} target="_blank" rel="noopener noreferrer">{x.name}</a></span>)}, {new Date(s.sources[0].at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p> : null}
+    </li>
+  );
+}
+function RunView({ r }: { r: Run }) {
+  const live = ["running", "waiting", "paused"].includes(r.status);
+  const l = useLoad();
+  return (
+    <article className="panel px-5 py-4" aria-busy={live}>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1 basis-60"><h3 className="break-words font-semibold">{r.goal}</h3><p className="hint">{r.trigger === "schedule" ? "On schedule, " : ""}{ago(r.started)}{r.ended ? `, took ${Math.max(1, Math.round((r.ended - r.started) / 1000))} s` : ""}</p></div>
+        {live && <div className="flex gap-2">{r.status === "paused" ? <button className="btn btn-side btn-sm" onClick={() => resume(r.id)}><Play size={15} aria-hidden /> Resume</button> : <button className="btn btn-side btn-sm" onClick={() => pause(r.id)}><Pause size={15} aria-hidden /> Pause</button>}<button className="btn btn-side btn-sm" onClick={() => cancel(r.id)}><Square size={13} aria-hidden /> Cancel</button></div>}</div>
+      {r.steps.length > 0 && <ol className="rows mt-2">{r.steps.map((s, i) => <StepRow key={i} s={s} runId={r.id} />)}</ol>}
+      {live && r.status === "running" && !r.answer && <div className="mt-3" role="status">{l.loading ? <Progress /> : <p className="text-soft">{r.ref.model ? "Deciding what to do next…" : "Collecting data…"}</p>}</div>}
+      {r.answer && <div className="mt-4 border-t border-line pt-4"><Said text={r.answer} /></div>}
+      {r.status === "cancelled" && <p className="mt-3 text-soft">You cancelled this run.</p>}
+      {r.error && <div className="mt-3"><Err>{r.error}</Err></div>}
+      {!live && <div className="mt-3 flex flex-wrap items-start gap-x-4 gap-y-1"><Badge p={r.processing} />{r.answer && <button className="text-[.875rem] text-soft underline decoration-dotted underline-offset-4" onClick={() => save("report.md", report(r), "text/markdown")}>Save report</button>}<button className="text-[.875rem] text-soft underline decoration-dotted underline-offset-4" onClick={() => void V.del("runs", r.id)}>Delete</button></div>}
+    </article>
+  );
+}
+const report = (r: Run) => `# ${r.goal}\n\n${r.answer}\n\n## Data\n\n${r.steps.map((s) => (s.kind === "tool" ? `### ${toolByName(s.tool)?.label ?? s.tool}\n${s.output ?? ""}\n${(s.sources ?? []).map((x) => `Source: ${x.name}, ${x.url}, ${new Date(x.at).toISOString()}`).join("\n")}` : s.text)).join("\n\n")}\n\nAutomated research, not investment advice.\n`;
+
+export function AgentPage() {
+  const { id } = useParams<{ id: string }>();
+  const edit = useSearch().includes("edit");
+  const [, go] = useLocation();
+  const agents = useStore<Agent>("agents"), runs = useStore<Run>("runs"), mem = useStore<Memory>("memories"), ev = useStore<WatchEvent & { newest?: string }>("watch");
+  useRuns();
+  const [goal, setGoal] = useState("");
+  const [tab, setTab] = useState<"work" | "memory" | "wallet">("work");
+  const { busy, error, act } = useAct();
+  const a = agents?.find((x) => x.id === id);
+  useEffect(() => { if (agents && !a) go("/app/agents", { replace: true }); }, [agents, a]);
+  if (!a) return <div className="page"><p role="status">Opening…</p></div>;
+  const live = liveFor(a.id), [t, c] = status(a, live);
+  const mine = (runs ?? []).filter((r) => r.agentId === a.id && r.id !== live?.id).sort((x, y) => y.started - x.started);
+  const events = (ev ?? []).filter((e) => e.agentId === a.id && e.signature).sort((x, y) => y.at - x.at);
+  const notes = (mem ?? []).filter((m) => m.agentId === a.id).sort((x, y) => y.at - x.at);
+  const run = () => act(async () => { await start(a, goal); setGoal(""); });
+  return (
+    <div className="page">
+      <Link href="/app/agents" className="inline-flex min-h-11 items-center gap-2 text-soft hover:text-text"><ArrowLeft size={17} aria-hidden /> All agents</Link>
+      <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
+        <div><h1 className="title break-words">{a.name || "Unnamed agent"}</h1><p className={`mt-1 ${c}`} role="status">{t}</p><p className="hint">{willUse(a.ref)}{a.ref.model && a.ref.mode !== "ironclaw" ? `, ${modelName(a.ref)}` : ""}. Hosted execution is not available yet.</p></div>
+        <div className="flex gap-2"><button className="btn btn-side btn-sm" onClick={() => void V.put("agents", { ...a, paused: !a.paused })}>{a.paused ? <><Play size={16} aria-hidden /> Resume</> : <><Pause size={16} aria-hidden /> Pause</>}</button><button className="btn btn-side btn-sm" onClick={() => go(`/app/agents/${a.id}?edit`)}><Settings2 size={16} aria-hidden /> Settings</button></div>
+      </div>
+      <div className="mt-6 flex gap-1.5" role="tablist">{(["work", "memory", "wallet"] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={`btn btn-sm ${tab === k ? "bg-raised" : "text-soft"}`} onClick={() => setTab(k)}>{k === "work" ? "Work" : k === "memory" ? `Memory${notes.length ? ` (${notes.length})` : ""}` : "Wallet"}</button>)}</div>
+
+      {tab === "work" && <div className="mt-5 grid gap-5">
+        <form onSubmit={(e) => { e.preventDefault(); void run(); }}>
+          <label className="label" htmlFor="goal">Task</label>
+          <div className="flex flex-wrap gap-3"><input id="goal" className="field !w-auto min-w-0 flex-1 basis-64" value={goal} placeholder={exampleFor(a)} onChange={(e) => setGoal(e.target.value)} /><button className="btn btn-main" disabled={busy || !!live || a.paused || (!goal.trim() && !a.objective)}>Run</button></div>
+          <div className="mt-2"><Err>{error}</Err></div>
+          {!a.ref.model && <p className="hint mt-2">No model is set, so this agent shows raw data without a written summary. <Link className="link" href={`/app/agents/${a.id}?edit`}>Choose a model</Link></p>}
+        </form>
+        {live && <RunView r={live} />}
+        {a.watch && events.length > 0 && <section><h2 className="sub">Reported moves</h2><ul className="rows tnum mt-2">{events.slice(0, 20).map((e) => <li key={e.id} className="flex flex-wrap justify-between gap-x-4 py-2.5"><span>{short(e.address)} {e.solChange > 0 ? "received" : "spent"} {Math.abs(e.solChange).toLocaleString("en-US", { maximumFractionDigits: 4 })} SOL{e.failed ? " (failed)" : ""}</span><a className="link text-soft" href={explorer("tx", e.signature)} target="_blank" rel="noopener noreferrer">{ago(e.at)}</a></li>)}</ul></section>}
+        {mine.map((r) => <RunView key={r.id} r={r} />)}
+        {!live && !mine.length && <p className="text-soft">Nothing yet. Give it a task above and each step will show here.</p>}
+      </div>}
+      {tab === "memory" && <MemoryPanel a={a} notes={notes} />}
+      {tab === "wallet" && <AgentWalletPanel a={a} />}
+      <Editor key={a.id + String(edit)} a={a} open={edit} onClose={() => go(`/app/agents/${a.id}`)} />
+    </div>
+  );
+}
+
+function MemoryPanel({ a, notes }: { a: Agent; notes: Memory[] }) {
+  const [text, setText] = useState("");
+  return (
+    <div className="mt-5 max-w-2xl">
+      <p className="text-soft">Only {a.name} reads these notes. They are encrypted on this device{a.memory.enabled ? ` and used in each run${a.memory.keepDays ? `. Notes older than ${a.memory.keepDays} days are deleted` : ""}.` : ". Memory is off, so they are not used."}</p>
+      <form className="mt-4 flex gap-3" onSubmit={async (e) => { e.preventDefault(); if (!text.trim()) return; await V.put("memories", { id: uid(), agentId: a.id, text: text.trim().slice(0, 300), from: "you", at: Date.now(), pinned: true } satisfies Memory); setText(""); }}><input className="field" aria-label="New note" placeholder="Add a note for this agent" value={text} maxLength={300} onChange={(e) => setText(e.target.value)} /><button className="btn btn-side" disabled={!text.trim()}>Add</button></form>
+      <ul className="rows mt-3">{notes.map((m) => <li key={m.id} className="flex items-start justify-between gap-4 py-3"><div className="min-w-0"><p className="break-words">{m.text}</p><p className="hint">{m.from === "you" ? "You added this, kept until you delete it" : `Saved by the agent ${ago(m.at)}`}</p></div><button className="btn btn-text btn-sm" onClick={() => void V.del("memories", m.id)}>Delete</button></li>)}</ul>
+      {!notes.length && <p className="mt-4">No notes yet.</p>}
+      {notes.length > 0 && <div className="mt-5"><Confirm label="Delete all notes" yes="Delete all notes" ask={`${a.name} will forget all ${notes.length} notes.`} onYes={async () => { for (const m of notes) await V.del("memories", m.id); }} /></div>}
+    </div>
+  );
+}
+
+function Editor({ a, open, onClose }: { a: Agent; open: boolean; onClose: () => void }) {
+  const [d, setD] = useState(a);
+  const [watching, setWatching] = useState((a.watch?.addresses ?? []).join("\n"));
+  const [, go] = useLocation();
+  const { busy, error, act } = useAct();
+  const up = (p: Partial<Agent>) => setD((x) => ({ ...x, ...p }));
+  const used = [...new Set(TOOLS.filter((t) => d.tools.includes(t.name)).map((t) => t.cls))];
+  const store = () => act(async () => {
+    if (!d.name.trim()) throw new Error("Give the agent a name.");
+    let watch = d.watch;
+    if (watch) { const list = watching.split(/[\s,]+/).filter(Boolean); const bad = list.find((x) => !isAddress(x)); if (bad) throw new Error(`"${String(bad).slice(0, 20)}" is not a Solana address.`); if (list.length > 5) throw new Error("Watch up to 5 wallets, so the free data source is not overloaded."); watch = { ...watch, addresses: [...new Set(list)] }; }
+    await V.put("agents", { ...d, name: d.name.trim(), watch, nextRun: d.schedule ? (a.schedule?.everyMinutes === d.schedule.everyMinutes ? a.nextRun : Date.now()) : undefined });
+    onClose();
+  });
+  const remove = async () => {
+    const r = liveFor(a.id); if (r) cancel(r.id);
+    for (const s of ["memories", "runs", "drafts", "watch"] as const) for (const x of await V.all<{ id: string; agentId?: string }>(s)) if (x.agentId === a.id || x.id.startsWith(a.id)) await V.del(s, x.id);
+    await V.del("agents", a.id); go("/app/agents");
+  };
+  return (
+    <Dialog open={open} onClose={onClose} title="Agent settings">
+      <div className="grid gap-6">
+        <div><label className="label" htmlFor="an">Name</label><input id="an" className="field" value={d.name} maxLength={50} onChange={(e) => up({ name: e.target.value })} /></div>
+        {d.watch && <div className="grid gap-3"><div><label className="label" htmlFor="aw">Wallets to watch</label><textarea id="aw" className="field tnum" value={watching} placeholder="One Solana address on each line, up to 5" onChange={(e) => setWatching(e.target.value)} /></div><div><label className="label" htmlFor="am">Report moves above</label><div className="flex items-center gap-2"><input id="am" type="number" min={0} step="any" className="field !w-32" value={d.watch.minSol} onChange={(e) => up({ watch: { ...d.watch!, minSol: Math.max(0, +e.target.value || 0) } })} /> SOL</div></div></div>}
+        <div><label className="label" htmlFor="ai">Instructions and personality</label><textarea id="ai" className="field" value={d.instructions} maxLength={3000} onChange={(e) => up({ instructions: e.target.value })} /></div>
+        <div><label className="label" htmlFor="ao">Standing objective</label><textarea id="ao" className="field !min-h-16" value={d.objective} maxLength={800} onChange={(e) => up({ objective: e.target.value })} /><p className="hint mt-1">Used when it runs on a schedule, or when you run it without a task.</p></div>
+        <fieldset><legend className="label">Model</legend><ModelPicker agents value={d.ref} onPick={(ref) => up({ ref })} /></fieldset>
+        <fieldset><legend className="label">Tools</legend><div className="grid gap-1">{TOOLS.map((t) => <label key={t.name} className="flex min-h-11 items-start gap-3 py-1.5"><input type="checkbox" className="mt-1 size-4.5" checked={d.tools.includes(t.name)} onChange={(e) => up({ tools: e.target.checked ? [...d.tools, t.name] : d.tools.filter((x) => x !== t.name), ...(t.cls === "transfer" && e.target.checked && d.perms.transfer === "off" ? { perms: { ...d.perms, transfer: "ask" } } : {}) })} /><span><span className="block font-medium">{t.label}</span><span className="hint">{t.about}</span></span></label>)}</div></fieldset>
+        <fieldset><legend className="label">Permissions</legend><p className="hint">Checked by the app itself. The model cannot change or skip them.</p><div className="rows mt-1">{(Object.keys(PERM_ABOUT) as PermClass[]).filter((k) => used.includes(k)).map((k) => <div key={k} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="min-w-0 flex-1 basis-52"><span className="block font-medium" id={`p-${k}`}>{PERM_ABOUT[k].name}</span><span className="hint">{PERM_ABOUT[k].about}</span></span><select aria-labelledby={`p-${k}`} className="field !w-auto" value={d.perms[k]} onChange={(e) => up({ perms: { ...d.perms, [k]: e.target.value as Perm } })}><option value="allow">Allow</option><option value="ask">Ask each time</option><option value="off">Off</option></select></div>)}</div></fieldset>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div><label className="label" htmlFor="as">Schedule</label><select id="as" className="field" value={d.schedule?.everyMinutes ?? 0} onChange={(e) => up({ schedule: +e.target.value ? { everyMinutes: +e.target.value } : null })}><option value={0}>Only when I run it</option>{[5, 15, 30, 60, 240, 1440].map((m) => <option key={m} value={m}>Every {every(m)}</option>)}</select><p className="hint mt-1">Runs only while this app is open.</p></div>
+          <div><label className="label" htmlFor="ak">Keep agent notes for</label><select id="ak" className="field" value={d.memory.enabled ? d.memory.keepDays : -1} onChange={(e) => up({ memory: { enabled: +e.target.value >= 0, keepDays: Math.max(0, +e.target.value) } })}><option value={-1}>Memory off</option><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option><option value={0}>Until I delete them</option></select></div>
+          {([["steps", "Most tool steps in a run", 1, 15], ["minutes", "Longest run, in minutes", 1, 60], ["runsPerDay", "Most runs in a day", 1, 500]] as const).map(([k, n, min, max]) => <div key={k}><label className="label" htmlFor={`l-${k}`}>{n}</label><input id={`l-${k}`} type="number" className="field" min={min} max={max} value={d.limits[k]} onChange={(e) => up({ limits: { ...d.limits, [k]: Math.min(max, Math.max(min, Math.round(+e.target.value) || min)) } })} /></div>)}
+        </div>
+        <Err>{error}</Err>
+        <div className="flex flex-wrap justify-between gap-3"><button className="btn btn-main" disabled={busy} onClick={store}>Save agent</button><Confirm label="Delete agent" yes="Delete agent" ask="This deletes the agent with its memory and history. If it has a wallet, that wallet stays in Ghost Vault so its funds are not lost." onYes={remove} /></div>
+      </div>
+    </Dialog>
+  );
+}

@@ -1,0 +1,6 @@
+<body style="margin:0;background:#1b1d20"><canvas id=c style="display:block"></canvas><script type=module>
+import {createStage} from '/src/scene/stage.ts';
+const q=new URLSearchParams(location.search);const c=document.getElementById('c');const W=innerWidth,H=innerHeight;c.style.width=W+'px';c.style.height=H+'px';
+const s=createStage(c,{pixelRatio:1});s.setSize(W,H);await s.loadFirst();await s.loadRest();window.stage=s;
+window.shot=(p)=>{s.setProgress(p);s.render(2,1);return c.toDataURL('image/jpeg',.9)};window.ok=1;
+</script></body>

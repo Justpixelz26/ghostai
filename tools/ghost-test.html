@@ -1,0 +1,5 @@
+<body style="margin:0;background:#262b31"><canvas id=c style="display:block"></canvas><script type=module>
+import {createGhost} from '/src/ghost/ghost.ts';
+const c=document.getElementById('c'),W=innerWidth,H=innerHeight;c.style.width=W+'px';c.style.height=H+'px';
+window.shot=(pose,opt={})=>{const g=createGhost(c,{pixelRatio:1});g.setSize(W,H);g.goTo(W/2,H/2,H*.86);g.setPose(pose);if(opt.look)g.point(...opt.look);if(opt.react)g.react(opt.react);g.settle(opt.n||260);const t=performance.now();for(let i=0;i<20;i++)g.settle(1);const ms=(performance.now()-t)/20;g.frame(1/60);const d=c.toDataURL('image/png');return [d,ms]};window.ok=1;
+</script></body>

@@ -2,7 +2,8 @@ import { redact, untrusted } from "./guard";
 import { chat, lines, settings, type ChatMsg } from "./inference";
 import { localFetch, loopback } from "./net";
 import { change, isAddress, lastRpc, explorer, signatures } from "./solana";
-import { short, TOOLS, toolByName, toolSchema, validate, type Tool, type ToolResult } from "./tools";
+import { decide } from "./decide";
+import { short, TOOLS, toolSchema, type Tool, type ToolResult } from "./tools";
 import { uid, type Agent, type Memory, type Processing, type Run, type Step, type WatchEvent } from "./types";
 import * as V from "./vault";
 
@@ -44,15 +45,14 @@ const known = (text: string) => [...new Set(text.match(/[1-9A-HJ-NP-Za-km-z]{32,
  */
 export async function gate(l: Pick<Live, "run" | "abort" | "waited"> & { gate?: (ok: boolean) => void }, agent: Agent, name: string, input: unknown, note: (p: Partial<Run>) => Promise<void>): Promise<ToolResult | { refused: string }> {
   const fresh = (await V.get<Agent>("agents", agent.id)) ?? agent; // permissions may have changed mid-run
-  const t = toolByName(name);
   const step: Step = { kind: "tool", tool: name.slice(0, 60), input, status: "running", at: Date.now() };
   l.run.steps.push(step);
   const refuse = async (why: string) => { step.status = "denied"; step.output = why; await note({ status: "running" }); return { refused: why }; };
-  if (!t || !fresh.tools.includes(t.name)) return refuse("This agent does not have that tool.");
-  if (fresh.perms[t.cls] === "off") return refuse("You turned this permission off for this agent.");
-  let clean: Record<string, unknown>;
-  try { clean = validate(t, input); step.input = clean; } catch (e) { return refuse((e as Error).message); }
-  if (fresh.perms[t.cls] === "ask" || t.cls === "transfer" && fresh.perms.transfer !== "allow") {
+  const d = decide(fresh, name, input);
+  if (!d.ok) return refuse(d.why);
+  const { tool: t, clean } = d;
+  step.input = clean;
+  if (d.ask) {
     step.status = "waiting";
     const t0 = Date.now();
     const ok = await new Promise<boolean>((r) => { l.gate = r; void note({ status: "waiting" }); });

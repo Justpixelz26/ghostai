@@ -1,160 +1,148 @@
-import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { ROADMAP, SITE } from "../config";
-import { fit, LOCAL_MODELS, probe, type Device } from "../lib/models";
-import { CHAPTERS } from "../scene/chapters";
-import type { Stage } from "../scene/stage";
 import { Copy } from "../app/ui";
+import { GhostLayer, Spot } from "../ghost/GhostLayer";
+import { AgentDemo, DeviceDemo, TrickDemo, VaultDemo, WordsDemo } from "./demos";
 
-const NAMES = ["Start", "Ghost Network", "Ghost Agents", "Ghost Vault", "NEAR technology", "Roadmap and funding", "Launch"];
-const ids = ["start", "network", "agents", "vault", "near", "roadmap", "launch"];
-
-function useStage() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [shown, setShown] = useState(false);
-  const [at, setAt] = useState(0);
-  useEffect(() => {
-    let stage: Stage | null = null, raf = 0, dead = false, target = 0, cur = -1, last = 0;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const secs = [...document.querySelectorAll<HTMLElement>(".chapter")];
-    const measure = () => {
-      const y = scrollY;
-      let p = CHAPTERS - 1;
-      for (let i = 0; i < secs.length - 1; i++) { const a = secs[i].offsetTop, b = secs[i + 1].offsetTop; if (y < b) { p = i + Math.max(0, (y - a) / (b - a)); break; } }
-      target = still ? Math.round(p) : p;
-      setAt(Math.round(p));
-      // Each chapter holds its words while the cloth rests, then clears them while the cloth is in the air.
-      secs.forEach((s, i) => {
-        const d = Math.abs(p - i), o = still ? 1 : Math.min(1, Math.max(0, (0.34 - d) / 0.16));
-        s.style.setProperty("--o", o.toFixed(3));
-        s.style.setProperty("--v", o > 0.02 ? "visible" : "hidden");
-      });
-    };
-    const c = canvas.current!;
-    const size = () => { stage?.setSize(c.clientWidth, c.clientHeight); measure(); };
-    const loop = (t: number) => {
-      raf = requestAnimationFrame(loop);
-      if (!stage || document.hidden) return;
-      const dt = Math.min(0.05, (t - last) / 1000); last = t;
-      cur = cur < 0 || still ? target : cur + (target - cur) * (1 - Math.exp(-dt * 9));
-      stage.setProgress(cur);
-      stage.render(still ? 0 : t / 1000, dt);
-    };
-    let drag: number | null = null;
-    const down = (e: PointerEvent) => { if (e.pointerType === "mouse" && e.button === 0) { drag = e.clientX; c.setPointerCapture(e.pointerId); } };
-    const move = (e: PointerEvent) => {
-      if (!stage) return;
-      if (drag !== null) { stage.turn((drag - e.clientX) * 0.005); drag = e.clientX; }
-      const r = c.getBoundingClientRect();
-      stage.point(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
-    };
-    const up = () => { drag = null; stage?.release(); };
-    void (async () => {
-      try {
-        const { createStage } = await import("../scene/stage");
-        if (dead) return;
-        stage = createStage(c, { pixelRatio: Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.5 : 1.75) });
-        size();
-        await stage.loadFirst();
-        if (dead) return;
-        stage.setProgress(0); stage.render(0); setShown(true);
-        raf = requestAnimationFrame(loop);
-        await stage.loadRest();
-      } catch (e) { console.warn("3D scene unavailable:", (e as Error).message); }
-    })();
-    const ro = new ResizeObserver(size); ro.observe(c);
-    addEventListener("scroll", measure, { passive: true });
-    c.addEventListener("pointerdown", down); addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
-    measure();
-    return () => { dead = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener("scroll", measure); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); stage?.dispose(); };
-  }, []);
-  return { canvas, shown, at };
-}
-
-function DeviceCheck() {
-  const [d, setD] = useState<Device | "busy" | null>(null);
-  if (!d) return <button className="btn btn-side" onClick={() => { setD("busy"); void probe().then(setD); }}>Check this device</button>;
-  if (d === "busy") return <p role="status">Checking…</p>;
-  const best = LOCAL_MODELS.filter((m) => fit(m, d).fit === "good").sort((a, b) => b.memF16 - a.memF16)[0];
-  return (
-    <div role="status" className="text-text">
-      {best ? <p><strong className="font-semibold">Yes, it can run here.</strong> The largest model that should run well on this device is {best.name}, a {(best.size / 1000).toFixed(1)} GB download.</p>
-        : <p><strong className="font-semibold">Not in this browser.</strong> {d.reason ?? "This device has too little graphics memory."} You can still use agents without a model, Ollama on a computer, or your own NEAR AI Cloud key.</p>}
-    </div>
-  );
-}
+const AGENTS: [string, string, string][] = [
+  ["Analyst", "Reads a token's price, liquidity and largest holders, then writes a short report.", "“What is going on with this token?”"],
+  ["Watcher", "Checks up to five wallets on a schedule and reports large moves. It needs no AI model.", "“Tell me when these wallets move more than 1 SOL.”"],
+  ["Researcher", "Compares projects using their code, their docs and public discussion, and names each source.", "“How do these two projects differ?”"],
+  ["Sentinel", "Checks who can create more of a token, who can freeze it, and how much a few wallets hold.", "“What could go wrong with this one?”"],
+];
+const HIDES: [string, string][] = [
+  ["What you ask", "With a model in your browser, it never leaves your device."],
+  ["What it answers", "Saved encrypted, in this browser only."],
+  ["What an agent remembers", "Yours to read, correct or delete."],
+  ["An agent wallet's private key", "Encrypted here, and never shown to a model."],
+];
+const SHOWS: [string, string][] = [
+  ["Anything a wallet does on Solana", "The chain is public. We cannot make transactions anonymous."],
+  ["The token an agent looks up", "The address goes to the source it reads, and each permission names that source."],
+  ["The model you download", "It comes from Hugging Face, which sees the request."],
+  ["That you opened this website", "Our host sees normal web visits, like any site."],
+];
+const FAQ: [string, string][] = [
+  ["What does it cost?", "Nothing. There is no account and no subscription. You pay only for things you choose to add yourself, such as your own NEAR AI Cloud key or a Solana network fee."],
+  ["Can an agent spend my SOL?", "No. If you allow it, an agent can prepare a transfer. It cannot sign or send one. You do that yourself."],
+  ["Does it work on a phone?", "Agents do, because they can collect data without a model. Most models are too large for a phone, so private chat works best on a computer."],
+  ["Is a small model as good as the big ones?", "No. A model that fits in a browser is weaker and can be confidently wrong. Use it for private, everyday questions, and check anything that matters."],
+  ["Do agents keep working when I close the tab?", "Not yet. Agents in the browser stop when the app closes. Agents that run all day are on the roadmap and need funding."],
+  ["Has the code been audited?", "No. It has not had a professional security audit. The docs list the known risks."],
+  ["Is this ghostai.fi?", "No. That is a separate project, a mobile wallet. We are not connected to it, or to other tokens with a similar name."],
+];
+const Big = ({ children = `Launch ${SITE.name}` }: { children?: string }) => <Link href="/app" className="btn btn-main min-h-12 px-6 text-[1.05rem]">{children}</Link>;
 
 export function Landing() {
-  const { canvas, shown, at } = useStage();
-  const go = (i: number) => document.getElementById(ids[i])!.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   return (
-    <>
-      <canvas ref={canvas} className="stage" aria-hidden="true" />
-      <div className="poster" style={{ opacity: shown ? 0 : 1, pointerEvents: "none" }} aria-hidden="true" />
-      <header className="fixed inset-x-0 top-0 z-10 flex items-center justify-between gap-4 px-[clamp(1.25rem,6vw,6.5rem)] py-4">
+    <div className="site">
+      <GhostLayer />
+      <header className="absolute inset-x-0 top-0 z-10"><div className="wrap flex items-center justify-between gap-4 py-4">
         <a href="/" className="text-[1.3rem] font-semibold tracking-[-0.03em]">{SITE.name}</a>
         <nav className="flex items-center gap-1 sm:gap-4" aria-label="Main">
+          <a href="#agents" className="btn btn-sm hidden !px-2 md:inline-flex">Agents</a>
+          <a href="#vault" className="btn btn-sm hidden !px-2 md:inline-flex">Vault</a>
           <Link href="/docs" className="btn btn-sm !px-2">Docs</Link>
           <Link href="/app/treasury" className="btn btn-sm hidden !px-2 sm:inline-flex">Treasury</Link>
           {SITE.xHandle && <a className="btn btn-sm !px-2" href={`https://x.com/${SITE.xHandle}`} rel="noopener noreferrer" target="_blank">X</a>}
           <Link href="/app" className="btn btn-sm btn-side">Launch</Link>
         </nav>
-      </header>
-      <main className="relative">
-        <section className="chapter" id="start"><div><div className="words">
-          <h1 className="display">Intelligence without exposure.</h1>
-          <p className="lede mt-6">Private AI chat and agents for Solana. The model runs on your own device, so your words stay with you.</p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <Link href="/app" className="btn btn-main min-h-12 px-6 text-[1.05rem]">Launch {SITE.name}</Link>
-            <button className="btn btn-text" onClick={() => go(1)}>Explore the technology</button>
+      </div></header>
+      <main>
+        <section className="wrap flex min-h-svh flex-col justify-end pb-10 pt-20 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-6 lg:py-20" id="start">
+          <Spot pose="hello" className="h-[46svh] w-full lg:order-2 lg:h-[82svh]" />
+          <div className="over">
+            <h1 className="display">Intelligence without exposure.</h1>
+            <p className="lede mt-5">Private AI chat and agents for Solana. The model runs on your own device, so your words stay with you.</p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3"><Big /><a className="btn btn-text" href="#words">See how it works</a></div>
+            {SITE.contractAddress && <div className="mt-8"><Copy text={SITE.contractAddress} label={`$${SITE.ticker} contract address`} /></div>}
           </div>
-          {SITE.contractAddress && <div className="mt-8"><Copy text={SITE.contractAddress} label={`$${SITE.ticker} contract address`} /></div>}
-        </div></div></section>
+        </section>
 
-        <section className="chapter right" id="network"><div><div className="words">
-          <h2 className="head">The model comes to you.</h2>
-          <p className="lede mt-5">Pick an open model in Ghost Network. It downloads once, then answers inside your browser. There is no account, no API bill, and no server reading along.</p>
-          <p className="mt-4 text-soft">On a computer with Ollama, you can use the larger models you already have.</p>
-          <div className="mt-6"><DeviceCheck /></div>
-        </div></div></section>
+        <section className="wrap sect" id="words">
+          <div className="grid items-end gap-6 lg:grid-cols-[1.5fr_1fr]">
+            <div className="over lg:pb-14"><h2 className="head">Most AI apps can read what you type.</h2><p className="lede mt-5">Your question travels to a company's server as plain words. {SITE.name} brings the model to you instead. Type something and switch between the three.</p></div>
+            <Spot pose="hush" className="mx-auto h-80 w-60 lg:h-[27rem] lg:w-full" />
+          </div>
+          <WordsDemo />
+        </section>
 
-        <section className="chapter" id="agents"><div><div className="words">
-          <h2 className="head">Agents that ask first.</h2>
-          <p className="lede mt-5">Give an agent a job, its tools and its limits. It works in steps you can watch, and it stops for your yes when you want it to.</p>
-          <dl className="mt-6 grid gap-3">
-            {[["Ghost Analyst", "Reads a token's market, liquidity and holders"], ["Ghost Watcher", "Tracks wallets and reports large moves"], ["Ghost Researcher", "Compares projects and public sources"], ["Ghost Sentinel", "Checks who can mint, freeze or dump"]].map(([a, b]) => <div key={a}><dt className="font-semibold">{a}</dt><dd className="text-soft">{b}</dd></div>)}
-          </dl>
-        </div></div></section>
+        <section className="wrap sect grid items-center gap-8 lg:grid-cols-[1fr_1.35fr] lg:gap-14" id="network">
+          <Spot pose="point-right" className="mx-auto h-80 w-60 lg:h-[34rem] lg:w-full" />
+          <div className="over">
+            <h2 className="head">Download a mind once. Keep it.</h2>
+            <p className="lede mb-8 mt-5">Ghost Network is a set of open models that run inside your browser. Each one downloads once, then answers with no account and no bill. On a computer you can also use the larger models you already have in Ollama.</p>
+            <DeviceDemo />
+          </div>
+        </section>
 
-        <section className="chapter right" id="vault"><div><div className="words">
-          <h2 className="head">Only you can open it.</h2>
-          <p className="lede mt-5">Chats, agent memory and agent wallets are encrypted and kept in your browser. Set a passphrase, and nobody opens them without it, including us.</p>
-          <p className="mt-4 text-soft">You can read what an agent remembers, delete any of it, or take an encrypted copy with you. Solana itself is public: anything a wallet does on-chain can be seen by everyone.</p>
-        </div></div></section>
+        <section className="wrap sect grid items-center gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14" id="agents">
+          <Spot pose="point-left" className="mx-auto h-80 w-60 lg:order-2 lg:h-[34rem] lg:w-full" />
+          <div className="over">
+            <h2 className="head">An agent that asks before it acts.</h2>
+            <p className="lede mb-8 mt-5">Give it a job, its tools and its limits. Every step is shown, and it stops for your yes whenever you want it to. Change the permission, then run it.</p>
+            <AgentDemo />
+          </div>
+        </section>
 
-        <section className="chapter" id="near"><div><div className="words">
-          <h2 className="head">Bigger models, still sealed.</h2>
-          <p className="lede mt-5">For harder questions, connect your own NEAR AI Cloud key. Your browser checks the hardware first, then encrypts your prompt so it opens only inside the sealed machine that runs the model.</p>
-          <p className="mt-4 text-soft">Agents can also run on IronClaw, the open-source agent runtime from NEAR AI, installed on your own computer. {SITE.name} is independent and not affiliated with NEAR.</p>
-        </div></div></section>
+        <section className="wrap sect over !pt-0">
+          <h2 className="head">Four to start with, or write your own.</h2>
+          <ul className="rows mt-8 border-y border-line">{AGENTS.map(([n, d, q]) => <li key={n} className="grid gap-x-8 gap-y-1.5 py-6 md:grid-cols-[1fr_1.4fr_1.1fr] md:items-baseline"><h3 className="text-[1.7rem] font-[520] leading-tight tracking-[-.02em]">Ghost {n}</h3><p>{d}</p><p className="text-sky">{q}</p></li>)}</ul>
+          <p className="mt-6 max-w-2xl text-[#ced1d3]">You choose which tools an agent has, how many steps it may take, how long it may run and how often it wakes up. It can also run on IronClaw, the open-source agent runtime from NEAR AI, installed on your own computer.</p>
+        </section>
 
-        <section className="chapter right" id="roadmap"><div><div className="words">
-          <h2 className="head">One step is built. Four wait for funding.</h2>
-          <p className="lede mt-5">Creator fees from the {SITE.name} token are meant to pay for the next steps. The first one works without them.</p>
-          <ol className="mt-6 grid gap-2.5">
-            {ROADMAP.map((r) => <li key={r.name} className="flex items-baseline justify-between gap-4"><span><strong className="font-semibold">{r.name}</strong> <span className="hidden text-soft sm:inline">{r.summary.split(".")[0]}.</span></span><span className={`shrink-0 text-[.95rem] ${r.status === "Available" ? "text-good" : "text-soft"}`}>{r.status}</span></li>)}
-          </ol>
-          <Link href="/app/treasury" className="btn btn-text mt-5 !px-0">See the treasury</Link>
-        </div></div></section>
+        <section className="wrap sect text-center" id="limits">
+          <div className="over"><h2 className="head">Go on, try to trick it.</h2><p className="lede mx-auto mt-5">An AI can be talked into things. So the AI does not decide what is allowed. Ordinary code does, and it does not listen to stories.</p></div>
+          <Spot pose="present" className="mx-auto -mb-8 mt-4 h-80 w-full max-w-md lg:h-[28rem]" />
+          <TrickDemo />
+        </section>
 
-        <section className="chapter mid" id="launch"><div><div className="words">
-          <h2 className="head">Nothing left behind.</h2>
-          <p className="lede mx-auto mt-5 max-w-md">Erase your data and it is gone. There was never a copy under here.</p>
-          <Link href="/app" className="btn btn-main mt-7 min-h-12 px-6 text-[1.05rem]">Launch {SITE.name}</Link>
-          <p className="mx-auto mt-6 max-w-md text-[.9rem] text-soft">Not connected to ghostai.fi or to other tokens with a similar name. <Link className="link" href="/docs">Docs</Link></p>
-        </div></div></section>
+        <section className="wrap sect grid items-center gap-8 lg:grid-cols-[1fr_1.35fr] lg:gap-14" id="vault">
+          <Spot pose="rest" className="mx-auto h-80 w-60 lg:h-[34rem] lg:w-full" />
+          <div className="over">
+            <h2 className="head">Lock it, and even we can't look.</h2>
+            <p className="lede mb-8 mt-5">Ghost Vault keeps chats, agent notes and agent wallets encrypted in your browser. Set a passphrase and nothing opens without it. This is the same lock the app uses, so try it.</p>
+            <VaultDemo />
+            <p className="mt-5 text-soft">In the app you also get a recovery code. If you lose both, nobody can open the vault for you.</p>
+          </div>
+        </section>
+
+        <section className="wrap sect grid items-center gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-14" id="near">
+          <Spot pose="peek" className="mx-auto h-80 w-60 lg:order-2 lg:h-[34rem] lg:w-full" />
+          <div className="over">
+            <h2 className="head">Bigger questions go to a sealed machine.</h2>
+            <p className="lede mt-5">Some questions need a model that is too large for your device. Connect your own NEAR AI Cloud key, and this happens each time you ask:</p>
+            <ol className="mt-7 grid max-w-xl gap-5">{[["The machine proves what it is.", "Your browser checks signed evidence from the Intel and NVIDIA hardware. If the check fails, nothing is sent."], ["Your words are locked for that machine only.", "They travel encrypted, so the network in between cannot read them."], ["The answer comes back signed.", "The app says “verified” only when the hardware check and the signature both pass."]].map(([a, b], i) => <li key={a} className="grid grid-cols-[2rem_1fr] gap-x-3"><span className="text-[1.35rem] leading-tight text-sky" aria-hidden="true">{i + 1}</span><div><p className="font-semibold">{a}</p><p className="mt-0.5 text-[#ced1d3]">{b}</p></div></li>)}</ol>
+            <p className="mt-7 text-soft">You pay NEAR AI directly. {SITE.name} is independent and not affiliated with NEAR.</p>
+          </div>
+        </section>
+
+        <section className="wrap sect over" id="honest">
+          <h2 className="head max-w-3xl">What it hides, and what it can't.</h2>
+          <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-14">{([["Stays with you", HIDES, "text-good"], ["Others can still see", SHOWS, "text-warn"]] as const).map(([t, l, c]) => <div key={t}><h3 className={`text-[1.35rem] font-semibold ${c}`}>{t}</h3><dl className="rows mt-3">{l.map(([a, b]) => <div key={a} className="py-4"><dt className="font-semibold">{a}</dt><dd className="mt-0.5 text-[#ced1d3]">{b}</dd></div>)}</dl></div>)}</div>
+        </section>
+
+        <section className="wrap sect grid items-center gap-8 lg:grid-cols-[1fr_1.6fr] lg:gap-14" id="roadmap">
+          <Spot pose="idle" className="mx-auto h-80 w-60 lg:h-[34rem] lg:w-full" />
+          <div className="over">
+            <h2 className="head">One step is built. Four wait for funding.</h2>
+            <p className="lede mt-5">Creator fees from the {SITE.name} token are meant to pay for the next steps. What you can use today works without them.</p>
+            <ol className="rows mt-7 border-y border-line">{ROADMAP.map((r) => <li key={r.name} className="grid grid-cols-[1fr_auto] gap-x-6 py-4"><h3 className="text-[1.2rem] font-semibold">{r.name}</h3><span className={r.status === "Available" ? "text-good" : "text-soft"}>{r.status}</span><p className="col-span-2 mt-0.5 text-[#ced1d3]">{r.summary}</p></li>)}</ol>
+            <Link href="/app/treasury" className="btn btn-text mt-4 !px-0">See the treasury</Link>
+          </div>
+        </section>
+
+        <section className="wrap sect over grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:gap-14" id="questions">
+          <h2 className="head">Fair questions.</h2>
+          <div className="faq rows border-y border-line">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+        </section>
+
+        <section className="wrap flex min-h-svh flex-col items-center justify-center pb-16 pt-10 text-center" id="launch">
+          <Spot pose="hello" className="h-[52svh] w-full max-w-xl" />
+          <div className="over"><h2 className="display">Say it here.</h2><p className="lede mx-auto mt-5">With a model in your browser, it goes no further.</p><div className="mt-7"><Big /></div></div>
+        </section>
       </main>
-      <nav className="map" aria-label="Chapters">{NAMES.map((n, i) => <a key={n} href={`#${ids[i]}`} aria-label={n} title={n} aria-current={at === i ? "true" : undefined} onClick={(e) => { e.preventDefault(); go(i); }}><i /></a>)}</nav>
-    </>
+      <footer className="wrap over flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 border-t border-line py-7 text-[.95rem] text-soft"><p>{SITE.name}. Nothing here is investment advice.</p><nav className="flex gap-6" aria-label="Footer"><Link className="link" href="/docs">Docs</Link><Link className="link" href="/app/treasury">Treasury</Link><Link className="link" href="/app">App</Link></nav></footer>
+    </div>
   );
 }

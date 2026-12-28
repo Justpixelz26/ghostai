@@ -97,3 +97,19 @@ describe("agent permissions", () => {
   it("has no tool that can sign or send", () => { expect(TOOLS.some((t) => /sign|send|swap|shell|exec/.test(t.name))).toBe(false); });
   it("survives broken model output", () => { expect(parse("nonsense")).toBeNull(); expect(parse('text {"action":"finish"} more')).toEqual({ action: "finish" }); expect(parse('{"action":')).toBeNull(); });
 });
+
+import { decide } from "../src/lib/decide";
+describe("the permission rule", () => {
+  const mint = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN";
+  const a = (market: "allow" | "ask" | "off") => ({ tools: ["token_market"], perms: { market, chain: "allow", web: "allow", memory: "allow", transfer: "off" } }) as never;
+  it("allows, asks and refuses as set", () => {
+    expect(decide(a("allow"), "token_market", { address: mint })).toMatchObject({ ok: true, ask: false });
+    expect(decide(a("ask"), "token_market", { address: mint })).toMatchObject({ ok: true, ask: true });
+    expect(decide(a("off"), "token_market", { address: mint }).ok).toBe(false);
+  });
+  it("refuses tools the agent lacks, invented tools and bad input", () => {
+    expect(decide(a("allow"), "token_safety", { address: mint }).ok).toBe(false);
+    expect(decide(a("allow"), "send_sol", { to: mint, sol: 5 }).ok).toBe(false);
+    expect(decide(a("allow"), "token_market", { address: "nope" }).ok).toBe(false);
+  });
+});

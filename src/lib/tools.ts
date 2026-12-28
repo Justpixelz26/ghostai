@@ -76,7 +76,9 @@ export const TOOLS: Tool[] = [
         const list = [...by].sort((a, b) => b[1] - a[1]).map(([o, a]) => ({ o, share: (a / supply) * 100, pool: isProgram.get(o) ?? false }));
         const people = list.filter((x) => !x.pool);
         const ten = people.slice(0, 10).reduce((s, x) => s + x.share, 0);
-        rows.push(["Largest wallet", people[0] ? `${n(people[0].share)}% held by ${short(people[0].o)}` : "unavailable"], ["Ten largest wallets", `${n(ten)}%`], ["Held by programs in the top 20", `${n(list.filter((x) => x.pool).reduce((s, x) => s + x.share, 0))}% (usually pools or curves)`]);
+        rows.push(["Largest wallet", people[0] ? `${n(people[0].share)}% held by ${short(people[0].o)}` : "unavailable"], ["Ten largest wallets", `${n(ten)}%`]);
+        const pooled = list.filter((x) => x.pool).reduce((s, x) => s + x.share, 0);
+        if (pooled > 0) rows.push(["Held by programs in the top 20", `${n(pooled)}% (usually pools or curves)`]);
         if ((people[0]?.share ?? 0) > 10) flags.push(`One wallet holds ${n(people[0].share)}% of supply.`);
         if (ten > 35) flags.push(`Ten wallets hold ${n(ten)}% of supply.`);
       } catch { rows.push(["Holder concentration", "unavailable, the public endpoint did not answer"]); }

@@ -142,7 +142,9 @@ async function viaModel(l: Live, agent: Agent): Promise<Processing> {
     if ("refused" in out) evidence.push(`${t.name}: ${out.refused}`);
     else evidence.push(untrusted(t.name, out.text));
   }
-  for (let i = used; i < agent.limits.steps; i++) {
+  // Choosing extra steps is slow and unreliable for processor models, so they go straight to writing once the lookups are done.
+  const enough = evidence.length > 0 && used > 0 && run.ref.mode === "local" && run.ref.model.startsWith("cpu-");
+  for (let i = used; !enough && i < agent.limits.steps; i++) {
     await hold(l);
     const usable = allowed(agent).filter((t) => (addrs.length || !Object.values(t.input).some((p) => p.address)) && !(Object.keys(t.input).length === 1 && t.input.address && addrs.every((a) => done.has(`${t.name}:${JSON.stringify({ address: a })}`))));
     if (!usable.length) break;

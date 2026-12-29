@@ -84,7 +84,7 @@ for k,m in enumerate((74,81)):fx(felt(m,1.6),18.97+k*.09,.5,.3)
 fx(rush(.75,1,250,7000),20.72,.85)
 for i in range(50):fx(tick(R.uniform(1800,6000)),21.45+R.random()*.7,.1,R.uniform(-.8,.8))
 fx(hit(.8),22.0,.6)
-for i in range(22):fx(key(1,R.uniform(.9,1.15)),22.96+i*.74/22,.42,.1)
+for i in range(10):fx(key(1,R.uniform(.9,1.15)),22.98+i*.075,.42,.1)
 fx(key(1.3,.7),23.75,.8)
 # room
 ir=tt(1.9);rv=np.stack([bp(R.normal(size=len(ir)),250,5200)*np.exp(-ir/.42) for _ in range(2)],1);rv/=np.sqrt((rv**2).sum(0))

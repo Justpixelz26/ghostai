@@ -1,0 +1,107 @@
+<!doctype html><meta charset=utf-8><script src=glsl.js></script><style>
+@font-face{font-family:M;src:url(mona.woff2);font-weight:200 900;font-stretch:75% 125%}
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;overflow:hidden;background:#0a0a0b;font-family:M;color:#f2f2f0;font-weight:560;letter-spacing:-.045em}
+.s{position:absolute;inset:0;overflow:hidden;display:none}.p3{perspective:1700px}.p3>div,.w3{transform-style:preserve-3d}
+.a{position:absolute}canvas{position:absolute;inset:0;width:1920px;height:1080px}
+img{display:block}
+.h{position:absolute;line-height:1.02;white-space:nowrap}
+.win{position:absolute;width:1500px;border-radius:20px;background:#17171a;box-shadow:0 0 0 1.5px #3a3a40,0 60px 140px #000c;overflow:hidden}.bar{height:54px;display:flex;align-items:center;padding:0 22px;gap:11px;font-size:20px;letter-spacing:-.01em;color:#a9a9ad;font-weight:480}.bar i{width:14px;height:14px;border-radius:9px;background:#3a3a40}.bar span{margin:0 auto;background:#232327;border-radius:9px;padding:5px 90px}
+.tg{display:inline-block;vertical-align:-14px;margin-left:44px;width:236px;height:132px;border-radius:70px;position:relative}.tg b{position:absolute;top:11px;width:110px;height:110px;border-radius:60px}
+.ph{position:absolute;left:50%;top:50%;width:406px;height:860px;margin:-430px -203px;transform-style:preserve-3d}.ph>*{position:absolute;inset:0;border-radius:54px}
+.e{background:linear-gradient(90deg,#dcdcda,#77777c 12%,#5c5c61 50%,#77777c 88%,#dcdcda)}
+.f{transform:translateZ(8.5px);backface-visibility:hidden;padding:10px;background:linear-gradient(145deg,#d6d6d4,#77777c 18%,#3c3c40 48%,#8b8b90 82%,#c9c9c7);box-shadow:inset 0 0 0 2px #cfcfcd,inset 0 0 0 16px #050506}
+.sc{position:relative;height:100%;border-radius:45px;overflow:hidden;background:#0a0a0b}.sc img{width:100%;position:absolute;top:0}
+.k{transform:rotateY(180deg) translateZ(8.5px);backface-visibility:hidden;background:radial-gradient(120% 70% at 22% 8%,#47474c,#232326 46%,#161618);box-shadow:inset 0 0 0 1px #8b8b90,inset 0 0 0 4px #37373b;display:grid;place-items:center}
+.lit{position:absolute;inset:0;border-radius:54px;pointer-events:none}
+.url{position:absolute;left:50%;top:978px;height:62px;transform:translate(-50%,-50%);background:#f2f2f0;color:#0a0a0b;border-radius:14px;padding:0 30px;font-size:34px;letter-spacing:-.02em;line-height:60px;white-space:pre}
+</style><body>
+<canvas id=gl></canvas>
+<div class=s id=s1><div class=h id=h1 style="left:130px;top:318px;font-size:142px;transform-origin:0 40%">Private AI<br>that runs on<br>your device.</div></div>
+<div class="s p3" id=s2><div class=a id=w2 style="left:0;top:0;width:0;height:0">
+ <div class=h id=c1 style="font-size:67.5px;left:0;top:-108px">Most AI apps can read what you type.</div>
+ <div class=h id=c2 style="font-size:67.5px;left:0;top:-108px"></div>
+ <img id=jr class=a style="width:1216px"><img id=jr2 class=a style="width:1216px" src=jr/here.png>
+ <div class=a id=st style="left:410px;top:212px;width:396px;height:24px;background:#121214;overflow:hidden;font:500 15.6px/24px DejaVu Sans Mono,monospace;letter-spacing:0;color:#c9c9cc;white-space:pre"><div id=sti></div></div>
+ <div class=a id=cur style="width:3px;height:30px;background:#f2f2f0"></div></div></div>
+<div class="s p3" id=s3 style="background:#0a0a0b"><div class=a id=w3 style="left:0;top:0;width:1920px;height:1080px">
+ <div class=win id=win style="left:210px;top:330px"><div class=bar><i></i><i></i><i></i><span>ghostai-tau.vercel.app</span><svg id=nf width=30 height=26 viewBox="0 0 30 26" fill=none stroke=#f2f2f0 stroke-width=2.6 stroke-linecap=round><path d="M2 9a19 19 0 0 1 26 0M7 14.500a12 12 0 0 1 16 0M11.500 19.500a5.500 5.500 0 0 1 7 0"/><path id=sl d="M4 2L26 25" stroke-width=3 /></svg></div><img id=chat style="width:1500px"></div></div>
+ <div class=h id=t3a style="left:0;width:1920px;text-align:center;top:0;font-size:150px">Turn off the Wi-Fi<span class=tg id=tg><b></b></span></div>
+ <div class=h id=t3b style="left:0;width:1920px;text-align:center;top:0;font-size:190px;letter-spacing:-.055em">It still answers.</div></div>
+<div class="s p3" id=s4 style="background:#e8e8e3;color:#0a0a0b"><div class=h id=t4a style="left:120px;top:330px;font-size:168px;font-weight:620"></div><div class=h id=t4b style="left:128px;top:540px;font-size:84px;line-height:1.08"></div>
+ <div class=a id=card style="left:815px;top:66px;width:980px;transform-origin:50% 50%"><img id=lk style="width:980px;border-radius:52px"></div></div>
+<div class="s p3" id=s5><div class=a id=w5 style="left:0;top:0;width:1920px;height:1080px">
+ <div class=h id=l5 style="left:70px;top:430px;width:560px;text-align:right;font-size:106px;transform-origin:100% 50%">Agents do<br>the work.</div><div class=h id=r5 style="left:1290px;top:430px;width:600px;font-size:106px;transform-origin:0 50%">You give<br>the OK.</div>
+ <div class=ph id=ph></div></div></div>
+<div class=s id=s6><div class=h id=n6 style="left:0;width:1920px;text-align:center;top:660px;font-size:184px;font-weight:640">GhostAi</div><div class=h id=f6 style="left:0;width:1920px;text-align:center;top:862px;font-size:56px;letter-spacing:-.03em;color:#c9c9cc">Free. No account.</div><div class=url id=u6></div></div>
+<div class=a id=fill style="inset:0;visibility:hidden"></div>
+<script>
+const $=i=>document.getElementById(i),c1=x=>Math.max(0,Math.min(1,x)),P=(t,a,b)=>c1((t-a)/(b-a)),io=x=>x<.5?4*x**3:1-(-2*x+2)**3/2,out=x=>1-(1-x)**4,inn=x=>x**3,L=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x),back=x=>1+2.3*(x-1)**3+1.3*(x-1)**2;
+const path=(t,ks,e=sm)=>{let i=0;while(i<ks.length-2&&t>ks[i+1][0])i++;const[a,...A]=ks[i],[b,...B]=ks[i+1],k=e(P(t,a,b));return A.map((x,j)=>L(x,B[j],k))};
+const hx=(a,b)=>{let h=Math.imul(a*374761393+b*668265263^0x5bd1e995,1274126177);h^=h>>>15;return'0123456789abcdef'[(h>>>4)&15]};
+/* ghost */
+const cv=$('gl'),CW=8,CH=12;cv.width=1920;cv.height=1080;const gl=cv.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:true}),cols=240,rows=90;
+const mk=fs=>{const p=gl.createProgram();for(const[k,s]of[[gl.VERTEX_SHADER,G.VERT],[gl.FRAGMENT_SHADER,fs]]){const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))console.log(gl.getShaderInfoLog(x));gl.attachShader(p,x)}gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);return p};
+const tx=f=>{const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,f],[gl.TEXTURE_MAG_FILTER,f],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return x};
+const sp=mk(G.SHAPE),tp=mk(G.TEXT),small=tx(gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cols,rows,0,gl.RGBA,gl.UNSIGNED_BYTE,null);const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,small,0);
+const at=tx(gl.LINEAR);{const a=document.createElement('canvas');a.width=CW*32;a.height=CH*2;const x=a.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,999,99);x.fillStyle='#fff';x.font='700 '+CH*1.9+'px DejaVu Sans Mono';x.textAlign='center';x.textBaseline='middle';[...'0123456789abcdef'].forEach((g,i)=>x.fillText(g,CW*2*(i+.5),CH*1.08));gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,a)}
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+function ghost({x,y,s,yaw=0,pitch=0,blink=1,t,inn=1,dim=1}){const u=(p,n)=>gl.getUniformLocation(p,n);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,cols,rows);gl.useProgram(sp);gl.uniform1f(u(sp,'uT'),t);gl.uniform1f(u(sp,'uBlink'),blink);gl.uniform1f(u(sp,'uMix'),0);gl.uniform1f(u(sp,'uDim'),dim);gl.uniform1i(u(sp,'uA'),0);gl.uniform1i(u(sp,'uB'),0);gl.uniform2f(u(sp,'uRes'),1920,1080);gl.uniform2f(u(sp,'uTurn'),yaw,pitch);gl.uniform3f(u(sp,'uView'),x,y,s);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,1920,1080);gl.useProgram(tp);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,at);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,small);gl.uniform1i(u(tp,'uS'),0);gl.uniform1i(u(tp,'uA'),1);gl.uniform2f(u(tp,'uGrid'),cols,rows);gl.uniform1f(u(tp,'uT'),t);gl.uniform1f(u(tp,'uIn'),inn);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+/* phone */
+const mark=`<svg width=150 viewBox="14 14 372 384"><path d="${BODY}" fill="#f2f2f0"/><rect x=140 y=128 width=40 height=104 rx=20 fill="#1d1d20"/><rect x=222 y=128 width=40 height=104 rx=20 fill="#1d1d20"/></svg>`;
+$('ph').innerHTML=Array.from({length:11},(_,i)=>`<i class=e style="transform:translateZ(${i*1.5-7.5}px)"></i>`).join('')+`<div class=f><div class=sc><img id=scr><div class=a id=tap style="width:74px;height:74px;margin:-37px;border-radius:50%;background:#fff6;border:3px solid #fff"></div></div></div><div class=k><span style="position:absolute;left:30px;top:30px;width:150px;height:150px;border-radius:44px;background:#19191c;box-shadow:inset 0 0 0 1px #55555b"><b style="position:absolute;left:14px;top:14px;width:58px;height:58px;border-radius:50%;background:#050506;box-shadow:0 0 0 3px #4a4a50"></b><b style="position:absolute;left:76px;top:76px;width:58px;height:58px;border-radius:50%;background:#050506;box-shadow:0 0 0 3px #4a4a50"></b></span>${mark}</div>`;
+$('c2').innerHTML='With GhostAi, nothing is sent.'.split(' ').map(w=>`<span style="display:inline-block;margin-right:.23em">${w}</span>`).join('');
+const src={},want=(id,s)=>{const e=$(id);if(src[id]===s)return null;src[id]=s;e.src=s;return e.decode().catch(e=>console.log('img',s))};
+const p2=(n,k)=>String(n).padStart(k,'0');let OFF=[],PH=[];
+const dec=(txt,t,t0,sp,id)=>{let o='';for(let i=0;i<txt.length;i++){const a=t0+i*sp;if(txt[i]===' '){o+=' ';continue}o+=t>=a?txt[i]:t>=a-.32?`<span style="opacity:.5;font-weight:420;font-stretch:78%">${hx(i+id*50,Math.floor(t*22))}</span>`:`<span style="opacity:0">${txt[i]}</span>`}return o};
+const vis=(id,v)=>$(id).style.visibility=v?'visible':'hidden';
+const HEX=Array.from({length:400},(_,i)=>i%41===40?' ':hx(i,7)).join('');
+window.seek=async T=>{const W=[];
+ vis('gl',T<3||T>=21.45);for(const[i,a,b]of[['s1',0,3],['s2',3,8],['s3',8,12.5],['s4',12.5,16.5],['s5',16.5,21.6],['s6',21.45,99]])$(i).style.display=T>=a&&T<b?'block':'none';
+ const F=$('fill');F.style.visibility='hidden';const fill=(c,o)=>{if(o>0){F.style.visibility='visible';F.style.background=c;F.style.opacity=o}};
+ if(T<3){const d=inn(P(T,2.05,2.95)),s=430*Math.exp(Math.log(30)*d),yaw=L(L(-.62,-.12,out(P(T,0,2.6))),0,sm(P(T,2,2.6)));
+  // aim: left eye to the middle of the frame
+  const ex=-.2*Math.cos(yaw)*s/1.25,ey=-.33*s/1.25,k=sm(P(T,1.95,2.65));
+  ghost({x:L(1390,960-ex,k),y:L(560,540-ey,k),s,yaw,pitch:-.05*(1-k),blink:T>1.1&&T<1.3?Math.abs(T-1.2)/.1:1,t:3+T,inn:L(.6,1,P(T,0,.9))});
+  const q=inn(P(T,1.95,2.6));$('h1').style.transform=`translate(${-1900*q}px,${-60*q}px) scale(${(1+.03*T/2)*(1+1.1*q)})`;$('h1').style.opacity=1-P(T,2.3,2.5);fill('#0a0a0b',P(T,2.8,3));}
+ if(T>=3&&T<8){const n=Math.round(38*P(T,3.05,4.35));W.push(want('jr',T<4.4?`jr/t${p2(n,2)}.png`:'jr/cloud.png'));
+  // camera: x,y centre on the panel (css px), scale, yaw, tilt
+  let[cx,cy,z,ry,rx]=path(T,[[3,215,52,3.1,22,-5],[4.3,270,60,2.75,12,-3],[5.05,900,90,2.05,-18,4],[5.75,608,118,1.42,-4,3],[7.25,608,120,1.44,3,1],[8,1010,196,9,0,0]]);if(T>7.25){const k=inn(P(T,7.25,8));cx=L(608,1008,out(P(T,7.25,7.8)));cy=L(120,200,out(P(T,7.25,7.8)));z=1.44*Math.exp(Math.log(9)*k);ry=L(3,0,k);rx=1-k}
+  $('w2').style.transform=`translate(960px,560px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${z}) translate(${-cx}px,${-cy}px)`;
+  const sw=T>=6.25;$('jr').style.visibility=sw?'hidden':'visible';$('jr2').style.visibility=sw?'visible':'hidden';$('st').style.visibility=T<6.25?'visible':'hidden';
+  $('sti').textContent=HEX;$('sti').style.transform=`translateX(${-620+L(0,560,P(T,3,6.3))}px)`;$('st').style.opacity=P(T,3.4,3.9);
+  $('cur').style.cssText+=`;visibility:${T<4.45&&(T*3%1<.7)?'visible':'hidden'}`;{const l=n<=22?n:n-23;$('cur').style.left=(54+l*(n<=22?12.3:12))+'px';$('cur').style.top=(n<=22?163:195)+'px';$('cur').style.visibility='hidden'}
+  const o=P(T,6.2,6.36);$('c1').style.transform=`translateY(${-26*inn(o)}px)`;$('c1').style.opacity=1-o;
+  [...$('c2').children].forEach((e,i)=>{const k=P(T,6.28+i*.07,6.55+i*.07);e.style.opacity=k>0?1:0;e.style.transform=`translateZ(${L(260,0,out(k))}px) rotateX(${L(-70,0,out(k))}deg)`});$('c2').style.opacity=1-P(T,7.4,7.6);
+  fill('#0a0a0b',Math.max(1-P(T,3,3.22),0));if(T>7.7)fill('#1c1c1f',P(T,7.72,7.86))}
+ if(T>=8&&T<12.5){const s=T-8;fill('#1c1c1f',1-P(T,8,8.3));
+  const off=P(T,9,9.16),tg=$('tg'),b=tg.firstChild;tg.style.background=off>.5?'#2b2b30':'#f2f2f0';b.style.left=L(115,11,sm(off))+'px';b.style.background=off>.5?'#8b8b90':'#0a0a0b';
+  const a=out(P(T,8,8.42)),g=io(P(T,9.5,9.95)),up=io(P(T,9.3,10.1));$('t3a').style.transform=`translateY(${L(L(620,440,a),120,g)}px) rotateX(${L(L(-50,0,a),88,g)}deg)`;$('t3a').style.opacity=g>.5?0:a;
+  $('t3b').style.transform=`translateY(${L(330,64,up)}px) rotateX(${L(-88,0,g)}deg)`;$('t3b').style.opacity=g<.5?0:1;
+  let j=OFF.findIndex(x=>x>Math.max(0,(T-9.55)*4.2));if(j<0)j=OFF.length-1;W.push(want('chat',T<9.7?'off/0_ready.png':`off/0_${p2(j,3)}.jpg`));
+  const[x,y,rx,ry,z]=path(T,[[8,0,1000,62,0,.95],[9.3,0,860,58,-4,.95],[10.3,-150,110,22,-10,1.12],[11.6,-470,235,6,5,1.6],[12.5,-470,235,0,0,1.6]]),q=inn(P(T,11.8,12.44)),k=sm(P(T,11.55,12));
+  // the off-white button in the message box becomes the next page
+  const bx=(1190/1280-.5)*1500,by=54+682/720*843.75-448.9,S=z*Math.exp(Math.log(70)*q);
+  $('win').style.transform=`translate3d(${L(x,-bx*S,k)}px,${L(y,-239-by*S,k)}px,0) scale(${S}) rotateX(${rx*(1-k)}deg) rotateY(${ry*(1-k)}deg)`;
+  $('t3b').style.opacity=(g<.5?0:1)*(1-P(T,11.6,11.8));$('sl').style.opacity=off;$('nf').style.opacity=1;if(T>12.1)fill('#e8e8e3',P(T,12.36,12.43))}
+ if(T>=12.5&&T<16.5){const e=Math.floor(Math.max(0,T-13.9)*24);W.push(want('lk',T<13.9?'lk/b.png':`lk/e${p2(Math.min(47,e),2)}.png`));
+  $('t4a').innerHTML=dec('Lock it.',T,12.85,.045,1);$('t4b').innerHTML=dec('Only you',T,14.35,.035,2)+'<br>'+dec('can open it.',T,14.6,.035,3);
+  const k=out(P(T,12.5,13.3)),q=inn(P(T,15.75,16.45)),pr=T>13.78&&T<13.95?.985:1;
+  $('card').style.transform=`translate3d(${L(L(260,0,k),-345,sm(P(T,15.7,16.3)))}px,${L(L(760,0,k),0,q)}px,0) rotateZ(${L(L(16,-5,k),0,sm(P(T,13,15.9)))}deg) rotateY(${L(-24,10,P(T,12.5,16))*(1-P(T,15.7,16.2))}deg) rotateX(${L(16,2,P(T,12.5,15.5))}deg) scale(${pr*L(1,1.05,P(T,13,15.7))*Math.exp(Math.log(9)*q)})`;
+  const o=1-P(T,15.75,16);$('t4a').style.opacity=o;$('t4b').style.opacity=o;$('t4a').style.transform=$('t4b').style.transform=`translateX(${-16*P(T,12.5,16)}px)`;if(T>16.1)fill('#0a0a0b',P(T,16.15,16.42))}
+ if(T>=16.5&&T<21.6){const a=out(P(T,16.5,17.5)),x=inn(P(T,20.75,21.45));fill('#0a0a0b',1-P(T,16.5,16.75));
+  const i=T<18.95?-1:Math.min(PH.length-1,PH.findIndex(v=>v>=(T-18.95)*1.25));W.push(want('scr',i<0?'ph/ask.png':`ph/r${p2(i,3)}.jpg`));
+  const ry=L(L(205,-14,io(P(T,16.45,17.75))),16,sm(P(T,17.7,20.7)))+x*74,rx=L(24,3,out(P(T,16.5,18.2)));
+  const pu=sm(P(T,17.7,18.7));$('ph').style.transform=`translateY(${L(220,0,a)-2*pu+(T>18.78&&T<19?3:0)}px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${L(L(.8,1.1,a),1.2,pu)*(1-.12*x)})`;$('ph').style.opacity=1-P(T,21.36,21.5);
+  const l=out(P(T,17.45,17.95)),r=out(P(T,18.9,19.35)),ex=inn(P(T,20.6,21));
+  $('l5').style.transform=`translate3d(${L(420,0,l)-700*ex}px,0,${L(-500,0,l)}px) rotateY(${L(60,12,l)}deg)`;$('l5').style.opacity=l*(1-ex)*L(1,.42,P(T,18.9,19.2));
+  $('r5').style.transform=`translate3d(${700*ex}px,${L(-90,0,back(P(T,18.9,19.4)))}px,0) rotateY(-12deg) scale(${L(1.5,1,r)})`;$('r5').style.opacity=P(T,18.9,19.02)*(1-ex);
+  const tp=$('tap'),q=P(T,18.35,18.8),h=P(T,18.95,19.35);tp.style.left=L(260,86.7/393*386,sm(q))+'px';tp.style.top=L(900,717.5/852*837,sm(q))+'px';tp.style.opacity=T<18.35?0:1-h;tp.style.transform=`scale(${T<18.8?1.1:T<18.95?.78:L(.8,2.2,h)})`;
+  if(T>21.3){fill('#0a0a0b',0)}}
+ if(T>=21.45){const s=T-21.45,a=out(P(T,21.45,22.6));ghost({x:960,y:350,s:L(300,330,a),yaw:L(-1.5,-.1,a)+.28*Math.sin(Math.max(0,s-1.1)*.8),pitch:.03*Math.sin(s),blink:T>24.3&&T<24.5?Math.abs(T-24.4)/.1:1,t:s+7,inn:L(.3,1,P(T,21.45,22.2))});
+  const k=out(P(T,21.95,22.6)),n=$('n6');n.style.letterSpacing=L(.5,-.055,k)+'em';n.style.fontStretch=L(125,104,k)+'%';n.style.opacity=P(T,21.95,22.15);n.style.filter=k<.98?`blur(${8*(1-k)}px)`:'none';
+  const f=$('f6');f.style.opacity=P(T,22.6,22.8);f.style.transform=`translateY(${L(14,0,out(P(T,22.6,22.95)))}px)`;
+  const U='ghostai-tau.vercel.app',m=Math.floor(U.length*P(T,22.95,23.7));$('u6').style.visibility=T<22.9?'hidden':'visible';$('u6').innerHTML=U.slice(0,m)+(T<23.9||T*2%1<.5?`<span style="border-left:3px solid #0a0a0b"></span>`:'')+`<span style="opacity:0">${U.slice(m)}</span>`}
+ await Promise.all(W);gl.finish()};
+window.ready=(async()=>{OFF=await(await fetch('off/0.json')).json();PH=await(await fetch('ph/log.json')).json();await document.fonts.load('600 40px M');await document.fonts.ready;await $('jr2').decode()})();
+</script>

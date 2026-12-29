@@ -34,7 +34,7 @@ export const ACTIVE_COSTS: { what: string; usdPerMonth: number }[] = [
 
 export type Status = "Available" | "Partly available" | "Built, not switched on" | "In development" | "Planned" | "Awaiting funding";
 /** Turn on once the storage in supabase/watch.sql is live. It only changes what the site says; the switch in the app checks the server itself. */
-export const WATCHING = false;
+export const WATCHING = true;
 /** Free private AI paid for by the project. The server refuses anything outside these limits. */
 export const SHARED = { model: "z-ai/glm-5.3-flash", name: "GLM 5.3 Flash", perDay: 20, maxTokens: 2048, terms: "2026-12-28" };
 

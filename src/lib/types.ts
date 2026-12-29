@@ -20,6 +20,8 @@ export type Agent = {
   limits: { steps: number; minutes: number; runsPerDay: number };
   paused: boolean; owner?: string; walletId?: string; created: number;
   watch?: { addresses: string[]; minSol: number };
+  /** Set while the server keeps watching after the app closes. The token is the only way to change or stop it. */
+  hosted?: { id: string; token: string };
 };
 export type Memory = { id: string; agentId: string; text: string; from: "agent" | "you"; at: number; pinned?: boolean };
 export type Source = { name: string; url: string; at: number };

@@ -6,7 +6,7 @@ import { uid } from "./types";
 import * as V from "./vault";
 
 export type ToolResult = { text: string; data?: unknown; sources: Source[]; addresses?: string[] };
-type Prop = { type: "string" | "number"; description: string; maxLength?: number; address?: boolean; min?: number; max?: number };
+type Prop = { type: "string" | "number"; description: string; maxLength?: number; address?: boolean; min?: number; max?: number; many?: boolean };
 export type Tool = { name: string; label: string; cls: PermClass; about: string; input: Record<string, Prop>; run: (i: any, ctx: { agent: Agent; runId: string; signal: AbortSignal }) => Promise<ToolResult> };
 export const PERM_ABOUT: Record<PermClass, { name: string; about: string }> = {
   market: { name: "Market data", about: "Sends token addresses to DEX Screener." },
@@ -96,6 +96,28 @@ export const TOOLS: Tool[] = [
       } catch { rows.push(["Holder concentration", "unavailable, no source answered"]); }
       const mk = src(`Solana RPC (${lastRpc()})`, explorer("token", address)), more = via === "RugCheck" ? [src("RugCheck", `https://rugcheck.xyz/tokens/${address}`)] : [];
       return { text: [...rows.map((r) => r.join(": ")), flags.length ? `Risk signals found: ${flags.join(" ")}` : "No risk signals found in these checks. That does not mean the token is safe."].join("\n"), data: { rows, flags }, sources: [mk, ...more] };
+    },
+  },
+  {
+    name: "token_origin", label: "Creator and warnings", cls: "chain", about: "Who created a token, how many others they made, locked liquidity, and RugCheck's warnings.", input: { address: { type: "string", description: "token address", address: true } },
+    async run({ address }, { signal }) {
+      const r = await fetch(`/api/token?mint=${address}`, { credentials: "omit", signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]) });
+      const d = await r.json().catch(() => ({ error: "RugCheck did not answer." }));
+      if (!r.ok) throw new Error(d.error);
+      const rows: [string, string][] = [["Created by", d.creator ? short(d.creator) : "unavailable"], ["Other tokens by the creator", d.made == null ? "unavailable" : n(d.made)], ["Holders", n(d.holders, 0)], ["Launched on", d.launchpad ?? "unavailable"], ["Liquidity locked, main pool", d.locked == null ? "does not apply or unavailable" : pct(d.locked)], ["Name and image can be changed", d.changeable == null ? "unavailable" : d.changeable ? "Yes" : "No"]];
+      const flags: string[] = d.risks.map((x: { name: string; about: string }) => (x.about ? `${x.name}: ${x.about}.`.replace(/\.\.$/, ".") : `${x.name}.`));
+      if (d.rugged) flags.unshift("RugCheck marks this token as rugged.");
+      if (d.insiders > 0) flags.push(`RugCheck found ${n(d.insiders)} wallets that look connected to each other.`);
+      return { text: [...rows.map((x) => x.join(": ")), flags.length ? `Risk signals found: ${flags.join(" ")}` : "RugCheck lists no warnings. That does not mean the token is safe."].join("\n"), data: { rows, flags }, sources: [src("RugCheck", `https://rugcheck.xyz/tokens/${address}`)], addresses: d.creator ? [d.creator] : [] };
+    },
+  },
+  {
+    name: "token_compare", label: "Compare tokens", cls: "market", about: "Price, liquidity, volume and market cap of several tokens side by side.", input: { addresses: { type: "string", description: "2 to 10 token addresses", many: true } },
+    async run({ addresses }: { addresses: string[] }, { signal }) {
+      const best = new Map<string, Pair>();
+      for (const p of await getJson<Pair[]>(`https://api.dexscreener.com/tokens/v1/solana/${addresses.join(",")}`, signal)) if (addresses.includes(p.baseToken.address)) { const o = best.get(p.baseToken.address); if (!o || (p.liquidity?.usd ?? 0) > (o.liquidity?.usd ?? 0)) best.set(p.baseToken.address, p); }
+      const rows = addresses.map((a): [string, string] => { const p = best.get(a); return p ? [`${safeName(p.baseToken.symbol)} ${short(a)}`, `${usd(p.priceUsd ? +p.priceUsd : null)}, ${pct(p.priceChange?.h24)} today, market cap ${usd(p.marketCap)}, main pool ${usd(p.liquidity?.usd)}, volume ${usd(p.volume?.h24)}`] : [short(a), "no trading pair found"]; });
+      return { text: rows.map((r) => r.join(": ")).join("\n"), data: { rows }, sources: [...best.values()].slice(0, 5).map((p) => src(`DEX Screener: ${safeName(p.baseToken.symbol)}`, p.url)) };
     },
   },
   {
@@ -198,6 +220,12 @@ export function validate(t: Tool, input: unknown): Record<string, unknown> {
   for (const k of Object.keys(o)) if (!(k in t.input)) throw new Error(`Unexpected input "${k.slice(0, 40)}".`);
   for (const [k, p] of Object.entries(t.input)) {
     const v = o[k];
+    if (p.many) {
+      const l = [...new Set(Array.isArray(v) ? v : typeof v === "string" ? v.split(/[\s,]+/) : [])].map((x) => String(x).trim()).filter(Boolean);
+      if (l.length < 2 || l.length > 10) throw new Error(`"${k}" needs 2 to 10 addresses.`);
+      if (!l.every(isAddress)) throw new Error(`"${k}" has something that is not a Solana address.`);
+      out[k] = l; continue;
+    }
     if (p.type === "number") { const x = Number(v); if (!isFinite(x) || x < (p.min ?? -Infinity) || x > (p.max ?? Infinity)) throw new Error(`"${k}" is out of range.`); out[k] = x; continue; }
     if (typeof v !== "string" || !v.trim()) throw new Error(`"${k}" is missing.`);
     if (p.address && !isAddress(v.trim())) throw new Error(`"${k}" is not a valid Solana address.`);
@@ -206,5 +234,5 @@ export function validate(t: Tool, input: unknown): Record<string, unknown> {
   return out;
 }
 export function toolSchema(t: Tool, known: string[]) {
-  return { type: "object", additionalProperties: false, required: Object.keys(t.input), properties: Object.fromEntries(Object.entries(t.input).map(([k, p]) => [k, p.address ? { type: "string", enum: known } : { type: p.type }])) };
+  return { type: "object", additionalProperties: false, required: Object.keys(t.input), properties: Object.fromEntries(Object.entries(t.input).map(([k, p]) => [k, p.many ? { type: "array", minItems: 2, maxItems: 10, items: { type: "string", enum: known } } : p.address ? { type: "string", enum: known } : { type: p.type }])) };
 }

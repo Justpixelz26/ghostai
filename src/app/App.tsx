@@ -6,7 +6,7 @@ import { SITE } from "../config";
 import { anyLive, scheduler } from "../lib/runner";
 import * as V from "../lib/vault";
 import { startWallets } from "../lib/wallet";
-import { AgentList, AgentPage } from "./Agents";
+import { AddAgent, AgentList, AgentPage } from "./Agents";
 import Network from "./Network";
 import SettingsPage from "./Settings";
 import { useVault } from "./state";
@@ -44,6 +44,7 @@ export default function App() {
       <main className="min-w-0">
         <Switch>
           <Route path="/app/treasury"><Treasury /></Route>
+          <Route path="/app/agents/add">{gate(<AddAgent />)}</Route>
           <Route path="/app/agents/:id">{gate(<AgentPage />)}</Route>
           <Route path="/app/agents">{gate(<AgentList />)}</Route>
           <Route path="/app/vault">{gate(<VaultPage />)}</Route>

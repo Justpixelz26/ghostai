@@ -18,7 +18,7 @@ export function signatureOk(address: string, msg: string, signature: string) {
   try { const s = base58.decode(signature); return s.length === 64 && ed25519.verify(s, new TextEncoder().encode(msg), base58.decode(address), { zip215: false }); } catch { return false; }
 }
 
-const secret = () => { const s = process.env.SESSION_SECRET; if (!s || s.length < 32) throw new Error("SESSION_SECRET is not set"); return s; };
+export const secret = () => { const s = process.env.SESSION_SECRET; if (!s || s.length < 32) throw new Error("SESSION_SECRET is not set"); return s; };
 const mac = (s: string) => createHmac("sha256", secret()).update(s).digest("base64url");
 export function issue(address: string, now = Date.now()) { const p = `${address}.${Math.floor(now / 1000) + SESSION_SECONDS}`; return `${p}.${mac(p)}`; }
 export function read(cookieHeader: string | null, now = Date.now()): string | null {

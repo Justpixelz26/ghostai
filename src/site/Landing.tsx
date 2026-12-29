@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { Copy } from "../app/ui";
-import { ROADMAP, SITE } from "../config";
+import { ROADMAP, SITE, WATCHING } from "../config";
 import { Mark } from "../ghost/Mark";
 import { Spot, Stage } from "../ghost/Stage";
 import { Ask } from "./Ask";
@@ -15,7 +15,7 @@ const FAQ: [string, string][] = [
   ["Can an agent spend my SOL?", "No. If you allow it, an agent can prepare a transfer. It cannot sign or send one."],
   ["Does it work on a phone?", "Agents and token checks do. For private chat, only the smallest models are sized for newer phones, and most models need a computer."],
   ["Are small models any good?", "They are fine for everyday questions and weaker than the large online ones. They can be confidently wrong, so check anything that matters."],
-  ["Do agents run when the tab is closed?", "No. They stop when the app closes. Hosted agents are on the roadmap and not built."],
+  ["Do agents run when the tab is closed?", WATCHING ? "A Watcher can. Turn it on and our server checks its wallets every 10 minutes and sends you an alert. Agents that use an AI model stop when the app closes, because the model runs on your device." : "Not yet. They stop when the app closes. Wallet watching that carries on is built and will be switched on soon."],
   ["Has the code been audited?", "No. It has not had a professional security audit. The docs list the known risks."],
   ["Is this ghostai.fi?", "No. That is a separate project. We are not connected to it, or to other tokens with a similar name."],
 ];
@@ -47,7 +47,7 @@ export function Landing() {
         <section className="priv wrap" id="privacy"><div className="priv-h"><div className="hd"><Rise>Follow your question</Rise><p>Where the model runs decides who can read what you type. Switch between them.</p></div><Spot shape="lock" className="priv-o" /></div><Journey />
           <p className="aside">Some things always leave your device: the address an agent looks up, model downloads from Hugging Face, and anything a wallet does on Solana, which is public. <Link className="link" href="/docs#private">Full list</Link></p></section>
 
-        <section className="sol wrap" id="solana"><div className="duo"><div className="hd"><Rise>It also knows Solana</Rise><p>Four agents come ready-made. They research tokens, watch wallets, compare projects and check who controls a token. You can also build your own for anything else.</p><Link href="/app/agents" className="btn btn-side">See the agents</Link><Spot shape="coin" className="sol-o" /></div><TokenCheck /></div>
+        <section className="sol wrap" id="solana"><div className="duo"><div className="hd"><Rise>It also knows Solana</Rise><p>Ready-made agents research tokens, compare them, watch wallets and check who made a token. Others explain topics or find free software, and you can build your own.</p><Link href="/app/agents" className="btn btn-side">See the agents</Link><Spot shape="coin" className="sol-o" /></div><TokenCheck /></div>
           <dl className="srcs">{SOURCES.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section>
 
         <section className="grey" id="status"><div className="wrap duo"><div className="hd"><Rise>What is built, and what is not</Rise><p>Creator fees from the {SITE.name} token are meant to fund the rest. Everything available today works without them.</p><Link href="/app/treasury" className="btn btn-side">Treasury</Link></div>

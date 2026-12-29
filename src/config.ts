@@ -32,7 +32,9 @@ export const ACTIVE_COSTS: { what: string; usdPerMonth: number }[] = [
   { what: "Sign-in table (owner's existing Supabase project, no added cost)", usdPerMonth: 0 },
 ];
 
-export type Status = "Available" | "In development" | "Planned" | "Awaiting funding";
+export type Status = "Available" | "Partly available" | "Built, not switched on" | "In development" | "Planned" | "Awaiting funding";
+/** Turn on once the storage in supabase/watch.sql is live. It only changes what the site says; the switch in the app checks the server itself. */
+export const WATCHING = false;
 /** Free private AI paid for by the project. The server refuses anything outside these limits. */
 export const SHARED = { model: "z-ai/glm-5.3-flash", name: "GLM 5.3 Flash", perDay: 20, maxTokens: 2048, terms: "2026-12-28" };
 
@@ -42,19 +44,19 @@ export const ROADMAP: { name: string; summary: string; status: Status; items: st
     items: ["Chat with open models inside your browser", "Ollama on your own computer", "Agents with permissions, memory and schedules", "IronClaw as a local agent runtime", "Encrypted storage on your device", "Optional agent wallets", "Solana research from free public data"],
   },
   {
-    name: "Confidential", status: "Awaiting funding", summary: "Project-funded NEAR AI Cloud inference, so you would not need your own key.",
+    name: "Confidential", status: "Built, not switched on", summary: "Free private AI in sealed cloud hardware, paid for by the project. Until then it works with your own NEAR key.",
     items: ["Shared usage allowances with hard budget caps", "Larger models in confidential hardware", "Clearer verification screens"],
   },
   {
-    name: "Autonomous", status: "Awaiting funding", summary: "Agents that keep working after you close the tab.",
-    items: ["Hosted agent environments", "Background monitoring and schedules", "Encrypted hosted storage", "Notifications and reports"],
+    name: "Autonomous", status: WATCHING ? "Partly available" : "Built, not switched on", summary: "Wallet watching carries on after you close the app and sends you an alert. Agents that think while it is closed are still to come.",
+    items: [WATCHING ? "Ready: background wallet watching with alerts" : "Built: background wallet watching with alerts", "Still to come: sealed servers for AI agents", "Still to come: encrypted hosted storage"],
   },
   {
-    name: "Intelligence", status: "Awaiting funding", summary: "Paid data for deeper Solana research.",
-    items: ["Premium market and holder data", "Better wallet monitoring", "Research across many tokens at once"],
+    name: "Intelligence", status: "Partly available", summary: "Creator checks, risk warnings and side-by-side token comparisons, all from free data. Paid data comes later.",
+    items: ["Ready: who made a token and what else they made", "Ready: compare up to 10 tokens at once", "Still to come: paid market and holder data"],
   },
   {
-    name: "Network", status: "Awaiting funding", summary: "Agents and tools that people can share.",
-    items: ["Agent directory", "Community templates", "Shared tools", "More confidential computing options"],
+    name: "Network", status: "Partly available", summary: "Share any agent with a link. A public directory comes later.",
+    items: ["Ready: share an agent and add one from a link", "Still to come: public agent directory", "Still to come: shared tools"],
   },
 ];

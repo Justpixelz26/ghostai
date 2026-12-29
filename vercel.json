@@ -17,6 +17,9 @@
     },
     "api/treasury.ts": {
       "maxDuration": 60
+    },
+    "api/watch-run.ts": {
+      "maxDuration": 60
     }
   },
   "headers": [

@@ -1,12 +1,15 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, Pause, Play, Settings2, Square } from "lucide-react";
+import { ArrowLeft, Pause, Play, Settings2, Share2, Square } from "lucide-react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
+import { WATCHING } from "../config";
 import { modelName } from "../lib/inference";
 import { approve, cancel, liveFor, onRuns, pause, resume, start } from "../lib/runner";
 import { explorer } from "../lib/solana";
 import { exampleFor, newAgent, TEMPLATES } from "../lib/templates";
 import { PERM_ABOUT, short, TOOLS, toolByName } from "../lib/tools";
 import { isAddress } from "../lib/solana";
+import { cannot, changeHosted, hostedKey, readHosted, startHosted, stopHosted } from "../lib/hosted";
+import { readShared, shareLink } from "../lib/share";
 import { uid, type Agent, type Memory, type Perm, type PermClass, type Run, type Step, type WatchEvent } from "../lib/types";
 import * as V from "../lib/vault";
 import { AgentWalletPanel } from "./AgentWallet";
@@ -21,6 +24,7 @@ const useRuns = () => useSyncExternalStore((f) => onRuns(() => { tick++; f(); })
 export function status(a: Agent, run?: Run) {
   if (run) return run.status === "waiting" ? ["Waiting for your answer", "text-warn"] : run.status === "paused" ? ["Paused mid-run", "text-warn"] : ["Working now", "text-good"];
   if (a.paused) return ["Paused", "text-soft"];
+  if (a.hosted) return ["Watching, even while this app is closed", "text-good"];
   if (a.schedule) return [`Checks every ${every(a.schedule.everyMinutes)} while this app is open`, "text-good"];
   return ["Ready", "text-soft"];
 }
@@ -40,7 +44,7 @@ export function AgentList() {
         {agents.sort((a, b) => b.created - a.created).map((a) => { const r = liveFor(a.id), [t, c] = status(a, r); return <li key={a.id}><Link href={`/app/agents/${a.id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-4 hover:bg-raised/50"><span className="min-w-0"><span className="block truncate font-semibold">{a.name}</span><span className="hint">{willUse(a.ref)}{a.ref.model && a.ref.mode !== "ironclaw" ? `, ${modelName(a.ref)}` : ""}</span></span><span className={c}>{t}</span></Link></li>; })}
       </ul>}
       <h2 className="sub mt-10">{agents.length ? "Create another" : "Create your first agent"}</h2>
-      <p className="mt-1 max-w-prose text-soft">Start from one of these and change anything later. Agents work while this app is open.</p>
+      <p className="mt-1 max-w-prose text-soft">Start from one of these and change anything later. {WATCHING ? "Agents work while this app is open, and a Watcher can carry on after you close it." : "Agents work while this app is open."}</p>
       <ul className="rows mt-4">
         {TEMPLATES.map((t) => <li key={t.key} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4"><div className="max-w-prose flex-1 basis-64"><p className="font-semibold">{t.name}</p><p className="text-soft">{t.about}</p></div><button className="btn btn-side" onClick={() => void make(t.key)}>Create {t.name.replace("Ghost ", "")}</button></li>)}
         <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4"><div className="max-w-prose flex-1 basis-64"><p className="font-semibold">Your own agent</p><p className="text-soft">Write its instructions and choose its tools yourself.</p></div><button className="btn btn-side" onClick={() => void make(null)}>Create from scratch</button></li>
@@ -90,7 +94,7 @@ export function AgentPage() {
   const [, go] = useLocation();
   const agents = useStore<Agent>("agents"), runs = useStore<Run>("runs"), mem = useStore<Memory>("memories"), ev = useStore<WatchEvent & { newest?: string }>("watch");
   useRuns();
-  const [goal, setGoal] = useState("");
+  const [goal, setGoal] = useState(""), [sharing, setSharing] = useState(false);
   const [tab, setTab] = useState<"work" | "memory" | "wallet">("work");
   const { busy, error, act } = useAct();
   const a = agents?.find((x) => x.id === id);
@@ -105,8 +109,8 @@ export function AgentPage() {
     <div className="page">
       <Link href="/app/agents" className="inline-flex min-h-11 items-center gap-2 text-soft hover:text-text"><ArrowLeft size={17} aria-hidden /> All agents</Link>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
-        <div><h1 className="title break-words">{a.name || "Unnamed agent"}</h1><p className={`mt-1 ${c}`} role="status">{t}</p><p className="hint">{willUse(a.ref)}{a.ref.model && a.ref.mode !== "ironclaw" ? `, ${modelName(a.ref)}` : ""}. Hosted execution is not available yet.</p></div>
-        <div className="flex gap-2"><button className="btn btn-side btn-sm" onClick={() => void V.put("agents", { ...a, paused: !a.paused })}>{a.paused ? <><Play size={16} aria-hidden /> Resume</> : <><Pause size={16} aria-hidden /> Pause</>}</button><button className="btn btn-side btn-sm" onClick={() => go(`/app/agents/${a.id}?edit`)}><Settings2 size={16} aria-hidden /> Settings</button></div>
+        <div><h1 className="title break-words">{a.name || "Unnamed agent"}</h1><p className={`mt-1 ${c}`} role="status">{t}</p><p className="hint">{willUse(a.ref)}{a.ref.model && a.ref.mode !== "ironclaw" ? `, ${modelName(a.ref)}` : ""}.</p></div>
+        <div className="flex flex-wrap gap-2"><button className="btn btn-side btn-sm" disabled={busy} onClick={() => act(async () => { if (!a.paused) await stopHosted(a); await V.put("agents", { ...((await V.get<Agent>("agents", a.id)) ?? a), paused: !a.paused }); })}>{a.paused ? <><Play size={16} aria-hidden /> Resume</> : <><Pause size={16} aria-hidden /> Pause</>}</button><button className="btn btn-side btn-sm" onClick={() => setSharing(true)}><Share2 size={16} aria-hidden /> Share</button><button className="btn btn-side btn-sm" onClick={() => go(`/app/agents/${a.id}?edit`)}><Settings2 size={16} aria-hidden /> Settings</button></div>
       </div>
       <div className="mt-6 flex gap-1.5" role="tablist">{(["work", "memory", "wallet"] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={`btn btn-sm ${tab === k ? "bg-raised" : "text-soft"}`} onClick={() => setTab(k)}>{k === "work" ? "Work" : k === "memory" ? `Memory${notes.length ? ` (${notes.length})` : ""}` : "Wallet"}</button>)}</div>
 
@@ -117,6 +121,7 @@ export function AgentPage() {
           <div className="mt-2"><Err>{error}</Err></div>
           {!a.ref.model && <p className="hint mt-2">No model is set, so this agent shows raw data without a written summary. <Link className="link" href={`/app/agents/${a.id}?edit`}>Choose a model</Link></p>}
         </form>
+        {a.watch && <Closed a={a} />}
         {live && <RunView r={live} />}
         {a.watch && events.length > 0 && <section><h2 className="sub">Reported moves</h2><ul className="rows tnum mt-2">{events.slice(0, 20).map((e) => <li key={e.id} className="flex flex-wrap justify-between gap-x-4 py-2.5"><span>{short(e.address)} {e.solChange > 0 ? "received" : "spent"} {Math.abs(e.solChange).toLocaleString("en-US", { maximumFractionDigits: 4 })} SOL{e.failed ? " (failed)" : ""}</span><a className="link text-soft" href={explorer("tx", e.signature)} target="_blank" rel="noopener noreferrer">{ago(e.at)}</a></li>)}</ul></section>}
         {mine.map((r) => <RunView key={r.id} r={r} />)}
@@ -124,8 +129,66 @@ export function AgentPage() {
       </div>}
       {tab === "memory" && <MemoryPanel a={a} notes={notes} />}
       {tab === "wallet" && <AgentWalletPanel a={a} />}
+      <Share a={a} open={sharing} onClose={() => setSharing(false)} />
       <Editor key={a.id + String(edit)} a={a} open={edit} onClose={() => go(`/app/agents/${a.id}`)} />
     </div>
+  );
+}
+
+/** The switch that keeps a watcher going after the app is closed. Hidden while the server part is off. */
+function Closed({ a }: { a: Agent }) {
+  const [on, setOn] = useState(false), [info, setInfo] = useState<{ checked: number | null; troubled: boolean } | null>(null);
+  const { busy, error, act } = useAct();
+  useEffect(() => { let here = true; void hostedKey().then((k) => here && setOn(!!k)); return () => { here = false; }; }, []);
+  useEffect(() => { let here = true; const f = () => void readHosted(a).then((x) => here && setInfo(x)).catch(() => {}); if (a.hosted) f(); const t = a.hosted && setInterval(f, 60_000); return () => { here = false; if (t) clearInterval(t); }; }, [a.hosted?.id]);
+  if (!on && !a.hosted) return null;
+  const no = cannot();
+  return (
+    <section className="panel px-5 py-4">
+      <h2 className="font-semibold">Keep watching when GhostAi is closed</h2>
+      {a.hosted ? <p className="mt-1 text-soft">On. We check every 10 minutes and send an alert to this browser. {info?.troubled ? "The last checks did not get an answer from Solana. It keeps trying." : info?.checked ? `Last checked ${ago(info.checked)}.` : "The first check comes within a couple of minutes."} It stops 30 days after you last opened GhostAi.</p>
+        : no ? <p className="mt-1 text-soft">{no}</p>
+        : <p className="mt-1 text-soft">Our server checks these wallets every 10 minutes and alerts this browser about moves above {a.watch!.minSol} SOL. To do that it has to know the wallet addresses, which stay only on your device otherwise. Your chats and notes are never sent.</p>}
+      <Err>{error}</Err>
+      {(a.hosted || !no) && <button className={`btn btn-sm mt-3 ${a.hosted ? "btn-side" : "btn-main"}`} disabled={busy || (!a.hosted && (a.paused || !a.watch!.addresses.length))} onClick={() => act(() => (a.hosted ? stopHosted(a) : startHosted(a)))}>{busy ? "One moment…" : a.hosted ? "Stop watching in the background" : "Turn it on"}</button>}
+      {!a.hosted && !no && !a.watch!.addresses.length && <p className="hint mt-2">Add a wallet in this agent's settings first.</p>}
+    </section>
+  );
+}
+
+function Share({ a, open, onClose }: { a: Agent; open: boolean; onClose: () => void }) {
+  const link = open ? shareLink(a, location.origin) : "";
+  const [ok, setOk] = useState("");
+  const { error, act } = useAct();
+  return (
+    <Dialog open={open} onClose={() => { setOk(""); onClose(); }} title="Share this agent">
+      <p>Anyone with this link can add their own copy of {a.name || "this agent"}. The link holds its name, instructions, objective, tools and limits.</p>
+      <p className="mt-3 text-soft">It does not include your notes, reports, wallets, keys or watched addresses. Read the instructions once more before you share, in case you wrote something private in them.</p>
+      <input className="field mt-4" readOnly aria-label="Link to this agent" value={link} onFocus={(e) => e.target.select()} />
+      <Err>{error}</Err>{ok && <p role="status" className="mt-2 text-good">{ok}</p>}
+      <div className="mt-4 flex flex-wrap gap-3"><button className="btn btn-main" onClick={() => act(async () => { try { await navigator.clipboard.writeText(link); } catch { throw new Error("Your browser did not allow copying. Select the link above and copy it."); } setOk("Link copied."); })}>Copy link</button>
+        {"share" in navigator && <button className="btn btn-side" onClick={() => act(async () => { try { await navigator.share({ title: a.name, url: link }); } catch (e) { if ((e as Error).name !== "AbortError") throw e; } })}>Send it</button>}</div>
+    </Dialog>
+  );
+}
+/** Opened from a shared link. Nothing is added until the person says so. */
+export function AddAgent() {
+  const [a] = useState(() => readShared(location.hash));
+  const [, go] = useLocation();
+  const { busy, error, act } = useAct();
+  if (!a) return <div className="page"><h1 className="title">This link does not work</h1><p className="mt-3 max-w-prose text-soft">Part of it may be missing. Ask for the link again and open it in full.</p><Link className="btn btn-side mt-5" href="/app/agents">Go to your agents</Link></div>;
+  return (
+    <div className="page"><div className="max-w-2xl">
+      <h1 className="title break-words">Add {a.name}?</h1>
+      <p className="mt-2 text-soft">Someone shared this agent with you. We have not checked it, so read what it is told to do. It will ask you before each step, and it cannot prepare transfers unless you turn that on.</p>
+      <dl className="rows mt-5">
+        <div className="py-3.5"><dt className="font-semibold">Instructions</dt><dd className="mt-1 whitespace-pre-wrap break-words text-soft">{a.instructions || "None"}</dd></div>
+        <div className="py-3.5"><dt className="font-semibold">Objective</dt><dd className="mt-1 whitespace-pre-wrap break-words text-soft">{a.objective || "None"}</dd></div>
+        <div className="py-3.5"><dt className="font-semibold">Tools it can use</dt><dd className="mt-1 text-soft">{a.tools.map((t) => toolByName(t)!.label).join(", ") || "None"}</dd></div>
+      </dl>
+      <Err>{error}</Err>
+      <div className="mt-5 flex flex-wrap gap-3"><button className="btn btn-main" disabled={busy} onClick={() => act(async () => { await V.put("agents", a); go(`/app/agents/${a.id}?edit`, { replace: true }); })}>Add this agent</button><Link className="btn btn-side" href="/app/agents">No thanks</Link></div>
+    </div></div>
   );
 }
 
@@ -153,11 +216,13 @@ function Editor({ a, open, onClose }: { a: Agent; open: boolean; onClose: () => 
     if (!d.name.trim()) throw new Error("Give the agent a name.");
     let watch = d.watch;
     if (watch) { const list = watching.split(/[\s,]+/).filter(Boolean); const bad = list.find((x) => !isAddress(x)); if (bad) throw new Error(`"${String(bad).slice(0, 20)}" is not a Solana address.`); if (list.length > 5) throw new Error("Watch up to 5 wallets, so the free data source is not overloaded."); watch = { ...watch, addresses: [...new Set(list)] }; }
-    await V.put("agents", { ...d, name: d.name.trim(), watch, nextRun: d.schedule ? (a.schedule?.everyMinutes === d.schedule.everyMinutes ? a.nextRun : Date.now()) : undefined });
+    await V.put("agents", { ...d, name: d.name.trim(), watch, ...(a.hosted ? { hosted: a.hosted } : {}), nextRun: d.schedule ? (a.schedule?.everyMinutes === d.schedule.everyMinutes ? a.nextRun : Date.now()) : undefined });
+    if (a.hosted && watch) await changeHosted({ ...d, name: d.name.trim(), watch, hosted: a.hosted });
     onClose();
   });
   const remove = async () => {
     const r = liveFor(a.id); if (r) cancel(r.id);
+    await stopHosted(a);
     for (const s of ["memories", "runs", "drafts", "watch"] as const) for (const x of await V.all<{ id: string; agentId?: string }>(s)) if (x.agentId === a.id || x.id.startsWith(a.id)) await V.del(s, x.id);
     await V.del("agents", a.id); go("/app/agents");
   };

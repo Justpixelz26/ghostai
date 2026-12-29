@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import type { Agent, AgentWallet, Memory } from "../lib/types";
+import { stopAllHosted } from "../lib/hosted";
 import * as V from "../lib/vault";
 import { useStore, useVault } from "./state";
 import { Confirm, Copy, Dialog, Err, save, useAct } from "./ui";
@@ -25,13 +26,13 @@ export default function VaultPage() {
           {v.mode === "passphrase" && <><button className="btn btn-side" onClick={() => V.lock()}>Lock now</button><label className="flex items-center gap-2">Lock after <select className="field !w-auto" value={v.idleMinutes} onChange={(e) => void V.setIdle(+e.target.value)}>{[5, 15, 30, 60, 0].map((m) => <option key={m} value={m}>{m ? `${m} minutes` : "never"}</option>)}</select></label></>}
         </div>
       </section>
-      <section className="mt-10"><h2 className="sub">What is stored</h2><p className="mt-1 text-soft">All of it is on this device. {`GhostAi has no copy.`}</p>
+      <section className="mt-10"><h2 className="sub">What is stored</h2><p className="mt-1 text-soft">All of it is on this device. GhostAi has no copy. {agents?.some((a) => a.hosted) && "The exception is a watcher you left running in the background: we hold its wallet addresses and recent alerts until you stop it."}</p>
         <dl className="rows tnum mt-3 max-w-xl">{V.STORES.map((s) => <div key={s} className="flex items-center justify-between gap-4 py-2.5"><dt>{NAMES[s]}</dt><dd className="flex items-center gap-4"><span>{n[s] ?? 0}</span>{["conversations", "runs", "watch"].includes(s) && !!n[s] && <Confirm className="btn btn-text btn-sm" label="Delete" yes={`Delete ${NAMES[s].toLowerCase()}`} ask={`This removes ${n[s]} saved items from this device.`} onYes={async () => { for (const r of await V.raw(s)) await V.del(s, r.id); }} />}</dd></div>)}</dl></section>
       <section className="mt-10"><h2 className="sub">Agent memory</h2>{agents?.length ? <ul className="rows mt-2 max-w-xl">{agents.map((a) => <li key={a.id} className="flex justify-between gap-4 py-2.5"><Link className="link" href={`/app/agents/${a.id}`}>{a.name}</Link><span className="tnum text-soft">{(mem ?? []).filter((m) => m.agentId === a.id).length} notes</span></li>)}</ul> : <p className="mt-2 text-soft">Agents you create keep their notes here, each separate from the others.</p>}</section>
       <section className="mt-10"><h2 className="sub">Wallets</h2><p className="mb-4 mt-1 max-w-prose text-soft">Your own wallet stays in Phantom, Solflare or another wallet app. Agent wallets are made here.</p><WalletButton className="btn btn-side" />
         {ws?.map((w) => <div key={w.id} className="panel mt-4 max-w-2xl p-5"><p className="mb-3 font-semibold">{agents?.find((a) => a.id === w.agentId)?.name ?? "Deleted agent"}</p><WalletCard w={w} />{!agents?.some((a) => a.id === w.agentId) && <div className="mt-4"><Confirm label="Delete this wallet" yes="Delete this wallet" ask="Its key is erased. Any SOL or tokens in it are lost unless you backed up the key." onYes={() => V.del("wallets", w.id)} /></div>}</div>)}</section>
       <Move />
-      <section className="mt-12 border-t border-line pt-6"><h2 className="sub">Erase everything</h2><p className="mt-1 max-w-prose text-soft">Deletes every chat, agent, note, key and downloaded model in this browser.</p><div className="mt-4"><Confirm className="btn btn-bad" label="Erase everything" yes="Erase everything" ask={`This cannot be undone.${ws?.some((w) => !w.backedUp) ? " An agent wallet has not been backed up. Anything in it will be lost." : ""}`} onYes={async () => { await V.eraseAll(); location.href = "/"; }} /></div></section>
+      <section className="mt-12 border-t border-line pt-6"><h2 className="sub">Erase everything</h2><p className="mt-1 max-w-prose text-soft">Deletes every chat, agent, note, key and downloaded model in this browser.</p><div className="mt-4"><Confirm className="btn btn-bad" label="Erase everything" yes="Erase everything" ask={`This cannot be undone.${ws?.some((w) => !w.backedUp) ? " An agent wallet has not been backed up. Anything in it will be lost." : ""}`} onYes={async () => { await stopAllHosted(); await V.eraseAll(); location.href = "/"; }} /></div></section>
       <SetPass open={pass} onClose={() => setPass(false)} onCode={(c) => { setPass(false); setCode(c); }} />
       <Dialog open={!!code} onClose={() => setCode("")} title="Save your recovery code"><p>This opens your vault if you forget the passphrase. It is shown once.</p><div className="mt-4"><Copy text={code} label="Recovery code" /></div><button className="btn btn-main mt-5" onClick={() => setCode("")}>I saved it</button></Dialog>
     </div>

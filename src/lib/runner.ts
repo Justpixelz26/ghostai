@@ -1,3 +1,4 @@
+import { readHosted } from "./hosted";
 import { redact, untrusted } from "./guard";
 import { chat, lines, settings, type ChatMsg } from "./inference";
 import { localFetch, loopback } from "./net";
@@ -134,7 +135,7 @@ async function viaModel(l: Live, agent: Agent): Promise<Processing> {
   const done = new Set<string>();
   let last: Processing = { kind: "local" }, used = 0;
   // The ready-made agents always look up the addresses in the task. A small model may forget to, and would then answer from nothing.
-  if (agent.template && agent.template !== "researcher") for (const a of known(run.goal).slice(0, 2)) for (const t of allowed(agent).filter((x) => Object.keys(x.input).length === 1 && x.input.address && relevant(x, agent))) {
+  if (agent.template && ["analyst", "watcher", "sentinel"].includes(agent.template)) for (const a of known(run.goal).slice(0, 2)) for (const t of allowed(agent).filter((x) => Object.keys(x.input).length === 1 && x.input.address && relevant(x, agent))) {
     if (used >= agent.limits.steps) break;
     await hold(l); used++;
     done.add(`${t.name}:${JSON.stringify({ address: a })}`);
@@ -142,11 +143,17 @@ async function viaModel(l: Live, agent: Agent): Promise<Processing> {
     if ("refused" in out) evidence.push(`${t.name}: ${out.refused}`);
     else evidence.push(untrusted(t.name, out.text));
   }
+  if (known(run.goal).length > 1 && used < agent.limits.steps && allowed(agent).some((t) => t.name === "token_compare")) {
+    used++;
+    const input = { addresses: known(run.goal).slice(0, 10) }, out = await gate(l, agent, "token_compare", input, (p) => set(l, p));
+    done.add(`token_compare:${JSON.stringify(input)}`);
+    evidence.push("refused" in out ? `token_compare: ${out.refused}` : untrusted("token_compare", out.text));
+  }
   // Choosing extra steps is slow and unreliable for processor models, so they go straight to writing once the lookups are done.
   const enough = evidence.length > 0 && used > 0 && run.ref.mode === "local" && run.ref.model.startsWith("cpu-");
   for (let i = used; !enough && i < agent.limits.steps; i++) {
     await hold(l);
-    const usable = allowed(agent).filter((t) => (addrs.length || !Object.values(t.input).some((p) => p.address)) && !(Object.keys(t.input).length === 1 && t.input.address && addrs.every((a) => done.has(`${t.name}:${JSON.stringify({ address: a })}`))));
+    const usable = allowed(agent).filter((t) => (addrs.length || !Object.values(t.input).some((p) => p.address)) && (addrs.length > 1 || !Object.values(t.input).some((p) => p.many)) && !(Object.keys(t.input).length === 1 && t.input.address && addrs.every((a) => done.has(`${t.name}:${JSON.stringify({ address: a })}`))));
     if (!usable.length) break;
     const must = !!agent.template && !evidence.length;
     const schema = { anyOf: [...usable.map((t) => ({ type: "object", additionalProperties: false, required: ["action", "input"], properties: { action: { const: t.name }, input: toolSchema(t, addrs) } })), ...(must ? [] : [{ type: "object", additionalProperties: false, required: ["action"], properties: { action: { const: "finish" } } }])] };
@@ -190,6 +197,7 @@ async function dataOnly(l: Live, agent: Agent) {
   const addrs = known(`${l.run.goal} ${agent.objective}`);
   const tools = allowed(agent).filter((t) => Object.keys(t.input).length === 1 && t.input.address);
   if (!addrs.length && !agent.watch) throw new Error("Without a model, this agent needs a Solana address in the task. Add one, or pick a model.");
+  if (addrs.length > 1 && allowed(agent).some((t) => t.name === "token_compare")) await gate(l, agent, "token_compare", { addresses: addrs.slice(0, 10) }, (p) => set(l, p));
   if (addrs.length) for (const a of addrs.slice(0, 3)) for (const t of tools.slice(0, agent.limits.steps)) { await hold(l); if (relevant(t, agent)) await gate(l, agent, t.name, { address: a }, (p) => set(l, p)); }
   const n = l.run.steps.filter((s) => s.kind === "tool" && s.status === "ok").length;
   if (!l.run.answer) await set(l, { answer: n ? "Data only. No AI model was used, so the findings above are shown exactly as the sources gave them." : "No source returned data." });
@@ -302,11 +310,13 @@ async function viaIronClaw(l: Live, agent: Agent): Promise<Processing> {
 /* ---------- Schedules, while the app is open ---------- */
 export function scheduler() {
   const stop = new AbortController();
+  let pulled = 0;
   // Only one tab runs schedules, so nothing runs twice.
   void navigator.locks?.request("ghostai-schedule", { signal: stop.signal }, async () => {
     for (const r of await V.all<Run>("runs").catch(() => [])) if (["running", "waiting", "paused"].includes(r.status) && !live.has(r.id)) await V.put("runs", { ...r, status: "failed", error: "The app was closed before this run finished.", ended: Date.now() });
     while (!stop.signal.aborted) {
       if (V.getState().status === "open") try {
+        if (Date.now() - pulled > 5 * 60_000) { pulled = Date.now(); for (const a of await V.all<Agent>("agents")) if (a.hosted) await readHosted(a).catch(() => {}); }
         for (const a of await V.all<Agent>("agents")) if (a.schedule && !a.paused && !liveFor(a.id) && (a.nextRun ?? 0) <= Date.now()) {
           await V.put("agents", { ...a, nextRun: Date.now() + a.schedule.everyMinutes * 60_000 });
           await start(a, a.objective, "schedule").catch(() => {});

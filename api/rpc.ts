@@ -1,10 +1,11 @@
+import { nodes } from "../server/chain.js";
 import { json, sameSite } from "../server/session.js";
 /**
  * Passes approved Solana requests to a node when the visitor's browser is refused by the free public ones.
  * It adds nothing about the visitor and stores nothing. A signed transaction can only be passed on as it is.
  */
 const OK = new Set(["getAccountInfo", "getBalance", "getLatestBlockhash", "getMultipleAccounts", "getSignatureStatuses", "getSignaturesForAddress", "getTokenAccountsByOwner", "getTransaction", "sendTransaction", "simulateTransaction"]);
-const nodes = () => (process.env.SOLANA_RPC_URL ? [process.env.SOLANA_RPC_URL] : ["https://solana-rpc.publicnode.com", "https://api.mainnet.solana.com"]);
+
 const hits = new Map<string, { n: number; at: number }>();
 function busy(ip: string) {
   const now = Date.now(), h = hits.get(ip);

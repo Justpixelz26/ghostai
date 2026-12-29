@@ -119,10 +119,10 @@ export default function Network() {
         <header className="flex items-center gap-1 border-b border-line px-2 py-1.5 sm:px-4">
           <button className="icon-btn min-[1081px]:hidden" aria-label="Show chats" onClick={() => setListing(true)}><List size={20} aria-hidden /></button>
           <h1 className="sr-only">Ghost Network</h1>
-          <button className="btn btn-sm min-w-0 flex-col !items-start !gap-0 !py-1" onClick={() => setPicking(true)}><span className="block max-w-[52vw] truncate">{ready ? modelName(conv.ref) : "Choose a model"}</span><span className="block max-w-[52vw] truncate text-left text-[.8rem] font-normal text-soft">{ready ? willUse(conv.ref) : "Nothing is loaded yet"}</span></button>
+          <button className="btn btn-sm min-w-0 flex-col !items-start !gap-0 !py-1" onClick={() => setPicking(true)}><span className="block max-w-[42vw] truncate">{ready ? modelName(conv.ref) : "Choose a model"}</span><span className="block max-w-[42vw] truncate text-left text-[.8rem] font-normal text-soft">{ready ? willUse(conv.ref) : "Nothing is loaded yet"}</span></button>
           <span className="flex-1" />
           <button className="icon-btn" aria-label="Chat settings" title="Chat settings" onClick={() => setTuning(true)}><SlidersHorizontal size={19} aria-hidden /></button>
-          {conv.messages.length > 0 && <><button className="icon-btn hidden sm:inline-grid" aria-label="Export this chat" title="Export this chat" onClick={() => save(`${conv.title.replace(/[^\w ]/g, "").slice(0, 40) || "chat"}.json`, JSON.stringify({ app: "ghostai", conversation: { title: conv.title, system: conv.system, messages: conv.messages } }, null, 2))}><Download size={19} aria-hidden /></button>
+          {conv.messages.length > 0 && <><button className="icon-btn" aria-label="Export this chat" title="Export this chat" onClick={() => save(`${conv.title.replace(/[^\w ]/g, "").slice(0, 40) || "chat"}.json`, JSON.stringify({ app: "ghostai", conversation: { title: conv.title, system: conv.system, messages: conv.messages } }, null, 2))}><Download size={19} aria-hidden /></button>
             <Confirm className="icon-btn" label={<><Trash2 size={19} aria-hidden /><span className="sr-only">Delete this chat</span></>} yes="Delete this chat" ask="It is removed from this device and cannot be brought back." onYes={async () => { live.get(conv.id)?.abort(); await V.del("conversations", conv.id); go("/app"); }} /></>}
         </header>
 

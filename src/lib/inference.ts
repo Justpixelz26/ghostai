@@ -1,3 +1,4 @@
+import { heldInMemory, modelStore } from "./store";
 import { SHARED } from "../config";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 import type { Wllama } from "@wllama/wllama";
@@ -62,7 +63,7 @@ export async function loadLocal(id: string) {
 /** llama.cpp in a worker, on the ordinary processor. Slower than a good graphics chip, but it runs nearly everywhere. */
 async function makeCpu() {
   const [{ Wllama, LoggerWithoutDebug }, main, compat] = await Promise.all([import("@wllama/wllama"), import("@wllama/wllama/esm/wasm/wllama.wasm?url"), import("@wllama/wllama-compat/wasm/wllama.wasm?url")]);
-  const w = new Wllama({ default: main.default }, { logger: LoggerWithoutDebug as never, allowOffline: true });
+  const w = new Wllama({ default: main.default }, { logger: LoggerWithoutDebug as never, allowOffline: true, cacheManager: await modelStore() });
   w.setCompat({ wasm: compat.default });
   return w;
 }
@@ -75,7 +76,8 @@ async function loadCpu(id: string, url: string) {
     mine = await makeCpu();
     if (load.loading !== id) throw aborted();
     cpu = mine;
-    const m = await mine.modelManager.getModelOrDownload({ url }, { progressCallback: ({ loaded, total }: { loaded: number; total: number }) => { if (!stopped()) setLoad({ progress: total ? loaded / total : 0, text: "Downloading" }); } } as never);
+    if (heldInMemory() && id !== "cpu-qwen3-0.6b") throw new Error("This window does not let sites save files, and this model is too big to keep in memory. Open GhostAi in a normal, not private, window, or use Qwen3 0.6B.");
+    const m = await mine.modelManager.getModelOrDownload({ url }, { progressCallback: ({ loaded, total }: { loaded: number; total: number }) => { if (!stopped()) setLoad({ progress: total ? loaded / total : 0, text: heldInMemory() ? "Downloading. This browser cannot save it, so it stays only for this visit" : "Downloading" }); } } as never);
     if (stopped()) throw aborted();
     setLoad({ progress: 1, text: "Preparing" });
     // Browsers count two per real core. Using more threads than real cores makes this slower.
@@ -88,7 +90,7 @@ async function loadCpu(id: string, url: string) {
     if ((e as Error).name === "AbortError") throw e;
     const msg = (e as Error).message || String(e);
     unloadLocal();
-    const nice = /quota|storage/i.test(msg) ? "There is not enough free space in this browser for the model." : /memory|alloc/i.test(msg) ? "This device ran out of memory. Close other tabs or try a smaller model." : /fetch|network|download/i.test(msg) ? "The download was interrupted. Try again, and it continues where it stopped." : msg;
+    const nice = /^This window/.test(msg) ? msg : /quota|storage/i.test(msg) ? "There is not enough free space in this browser for the model." : /memory|alloc/i.test(msg) ? "This device ran out of memory. Close other tabs or try a smaller model." : /fetch|network|download/i.test(msg) ? "The download was interrupted. Try again, and it continues where it stopped." : msg;
     setLoad({ error: nice });
     throw new Error(nice);
   }
@@ -114,7 +116,7 @@ async function onCpu(model: string, messages: ChatMsg[], p: Params, o: ChatOpts)
   if (o.signal?.aborted) throw aborted();
   return { text: stripThink(text), processing: { kind: "local" as const }, tps, usage };
 }
-const cpuModels = async () => { const { ModelManager } = await import("@wllama/wllama"); return new ModelManager({ allowOffline: true }).getModels(); };
+const cpuModels = async () => { const { ModelManager } = await import("@wllama/wllama"); return new ModelManager({ allowOffline: true, cacheManager: await modelStore() }).getModels(); };
 export async function savedModels(): Promise<string[]> {
   const have = await cpuModels().then((x) => new Set(x.map((m) => m.url))).catch(() => new Set<string>());
   const mine = LOCAL_MODELS.filter((m) => m.cpu && have.has(m.cpu)).map((m) => m.id);

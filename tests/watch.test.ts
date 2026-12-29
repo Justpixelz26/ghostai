@@ -65,3 +65,8 @@ it("says it is on only when storage works, with a stable key", async () => {
   expect(await (await GET()).json()).toEqual({ on: true, key: vapid().publicKey }); expect(Buffer.from(vapid().publicKey, "base64url")).toHaveLength(65);
   process.env.GHOST_DB_SECRET = "wrong"; expect(await (await GET()).json()).toEqual({ on: false }); process.env.GHOST_DB_SECRET = "db";
 });
+it("asks for the newest transaction type and is never blocked by an unknown one", async () => {
+  const { moves } = await import("../server/chain"); const asked: any[] = [];
+  const get = async (m: string, p: any[]) => { if (m === "getSignaturesForAddress") return [{ signature: "new", blockTime: 2 }, { signature: "odd", blockTime: 1 }]; asked.push(p[1]); if (p[0] === "odd") throw new Error("200 Transaction version (2) is not supported by the requesting client."); return { meta: { preBalances: [0], postBalances: [2e9], err: null }, transaction: { message: { accountKeys: [{ pubkey: A }] } } }; };
+  expect(await moves(A, "old", 1, get as never)).toMatchObject({ seen: "new", found: [{ signature: "new", sol: 2 }] }); expect(asked[0].maxSupportedTransactionVersion).toBe(1);
+});

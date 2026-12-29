@@ -32,7 +32,7 @@ export async function GET() {
     let missed = 0;
     const list = [...seen];
     for (let i = 0; i < list.length; i += 5) await Promise.all(list.slice(i, i + 5).map(async (sig) => {
-      try { const t = await rpc<RawTx | null>("getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0 }]); if (t) entries.push(...classify(t, uniq)); else missed++; } catch { missed++; }
+      try { const t = await rpc<RawTx | null>("getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1 }]); if (t) entries.push(...classify(t, uniq)); else missed++; } catch { missed++; }
     }));
     let claimable: number | null = null;
     try {

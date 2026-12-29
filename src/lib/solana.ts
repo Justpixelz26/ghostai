@@ -35,7 +35,7 @@ export const signatures = (a: string, limit = 20, until?: string, s?: AbortSigna
 type Tx = { meta: { preBalances: number[]; postBalances: number[]; err: unknown; preTokenBalances?: TB[]; postTokenBalances?: TB[] } | null; transaction: { message: { accountKeys: { pubkey: string }[] } }; blockTime: number | null } | null;
 type TB = { accountIndex: number; mint: string; owner?: string; uiTokenAmount: { uiAmount: number | null } };
 export async function change(sig: string, address: string, s?: AbortSignal) {
-  const t = await rpc<Tx>("getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }], s);
+  const t = await rpc<Tx>("getTransaction", [sig, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1, commitment: "confirmed" }], s);
   if (!t?.meta) return null;
   const i = t.transaction.message.accountKeys.findIndex((k) => k.pubkey === address);
   const tokens: Record<string, number> = {};

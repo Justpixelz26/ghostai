@@ -8,7 +8,7 @@ async function rpc<T>(method: string, params: unknown[]): Promise<T> {
     if (r.ok && "result" in j) return j.result as T;
     why = `${r.status} ${j.error?.message ?? ""}`;
   } catch (e) { why = (e as Error).name; }
-  throw new Error(why.slice(0, 120));
+  throw new Error(why.slice(0, 200));
 }
 type Sig = { signature: string; blockTime: number | null };
 type Tx = { meta: { preBalances: number[]; postBalances: number[]; err: unknown } | null; transaction: { message: { accountKeys: { pubkey: string }[] } } } | null;
@@ -22,7 +22,12 @@ export async function moves(address: string, seen: string | undefined, min: numb
   let at = seen;
   for (const s of sigs.reverse()) {
     let t: Tx;
-    try { t = await get<Tx>("getTransaction", [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "finalized" }]); } catch (e) { if (at === seen) throw e; break; }
+    try { t = await get<Tx>("getTransaction", [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1, commitment: "finalized" }]); } catch (e) {
+      // A type of transaction this code does not know yet is passed over. Waiting for it would block the watch for good.
+      if (/not supported/.test((e as Error).message)) { at = s.signature; continue; }
+      if (at === seen) throw e;
+      break;
+    }
     at = s.signature;
     const i = t?.meta ? t.transaction.message.accountKeys.findIndex((k) => k.pubkey === address) : -1;
     if (i < 0) continue;

@@ -11,14 +11,15 @@ export const Phone = ({ children }: { children?: ReactNode }) => (
     <div className="ph-b"><span className="ph-c"><b /><b /></span><Mark className="ph-m" /></div>
   </div></div>
 );
-/** Calls draw with the scroll position inside a tall section, in screens, smoothed so the motion never jumps. */
+/** Calls draw with the scroll position inside a tall section, in heights of its pinned part (not the window, which changes when a phone hides its address bar), smoothed so the motion never jumps. */
 export function useScrub(ref: RefObject<HTMLElement | null>, draw: (u: number, el: HTMLElement) => void) {
   useEffect(() => {
     const el = ref.current!, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pin = el.firstElementChild as HTMLElement;
     let raf = 0, cur = -1, last = 0, live = false;
-    const aim = () => Math.max(0, Math.min(el.offsetHeight / innerHeight - 1, -el.getBoundingClientRect().top / innerHeight));
+    const aim = () => Math.max(0, Math.min(el.offsetHeight / pin.offsetHeight - 1, -el.getBoundingClientRect().top / pin.offsetHeight));
     const loop = (n: number) => { raf = live ? requestAnimationFrame(loop) : 0; const dt = Math.min(0.05, (n - last) / 1000 || 0.016); last = n; const a = aim(), old = cur; cur = cur < 0 || still ? a : cur + (a - cur) * (1 - Math.exp(-dt * 13)); if (Math.abs(a - cur) < 0.0004) cur = a; if (cur !== old) draw(cur, el); };
-    const again = () => { cur = -1; if (!raf) draw(aim(), el); };
+    const again = () => { if (cur < 0) cur = aim(); draw(cur, el); };
     const io = new IntersectionObserver(([e]) => { live = e.isIntersecting; if (live && !raf) raf = requestAnimationFrame(loop); }, { rootMargin: "30%" }); io.observe(el);
     addEventListener("resize", again); draw(aim(), el);
     return () => { live = false; cancelAnimationFrame(raf); io.disconnect(); removeEventListener("resize", again); };

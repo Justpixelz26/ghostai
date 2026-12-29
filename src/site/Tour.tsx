@@ -15,7 +15,7 @@ const STEPS: { k: string; shape: Shape; t: string; d: string }[] = [
   { k: "agent", shape: "shield", t: "Hand over the work", d: "An agent does research in steps. It stops and asks before it does anything you haven't allowed." },
   { k: "send", shape: "arrow", t: "You press send", d: "An agent can prepare a Solana transfer for you. It can't sign or send one. That takes your passphrase." },
 ];
-const IN = 1, EACH = 0.8, OUT = 1.35, N = STEPS.length, LONG = IN + EACH * N + OUT, TURN = [-15, 14, -14, 15, -12];
+const IN = 1, EACH = 0.8, OUT = 1.6, N = STEPS.length, LONG = IN + EACH * N + OUT, TURN = [-15, 14, -14, 15, -12];
 /** The phone turns to face you, plays recordings of the real app, then opens up into the rest of the page. */
 export function Tour() {
   const sec = useRef<HTMLElement>(null), [i, setI] = useState(0), [f, setF] = useState(0), [on, setOn] = useState(false), [near, setNear] = useState(false);
@@ -31,10 +31,10 @@ export function Tour() {
   const s = STEPS[i], list = F[s.k];
   useEffect(() => { setF(0); }, [i]);
   useEffect(() => { if (!on || calm()) return; const id = setTimeout(() => setF((x) => (x + 1) % list.length), f === list.length - 1 ? 4200 : 1900); return () => clearTimeout(id); }, [on, i, f]);
-  const go = (n: number) => { const el = sec.current!; scrollTo({ top: el.offsetTop + (IN + (n + 0.3) * EACH) * innerHeight, behavior: "smooth" }); };
+  const go = (n: number) => { const el = sec.current!; scrollTo({ top: el.offsetTop + (IN + (n + 0.3) * EACH) * (el.firstElementChild as HTMLElement).offsetHeight, behavior: "smooth" }); };
   const tap = on ? list[f]?.tap : null;
   return (
-    <section ref={sec} className="tour" id="app" style={{ height: `${(LONG + 1) * 100}svh` }}><div className="tour-pin"><div className="tour-in wrap">
+    <section ref={sec} className="tour" id="app" style={{ height: `${(LONG + 1) * 100}lvh` }}><div className="tour-pin"><div className="tour-in wrap">
       <div className="tour-i" aria-hidden="true">This is<br />the app</div>
       <div className="tour-t"><div className="tour-w">{STEPS.map((x, n) => <div key={x.k} data-on={n === i} data-past={n < i} aria-hidden={n !== i}><h2>{x.t}</h2><p>{x.d}</p></div>)}</div>
         <ol>{STEPS.map((x, n) => <li key={x.k}><button aria-current={n === i ? "step" : undefined} aria-label={x.t} onClick={() => go(n)}><i style={{ transform: `scaleX(calc(clamp(0, var(--v) - ${n}, 1)))` }} /></button></li>)}</ol>
@@ -55,5 +55,5 @@ export function Outro() {
     pose(el, { turn: mix(0, -205, b), tip: mix(0, 5, b), size: 1, zoom: z, centre: 1 - ease((u - 0.75) / 0.6), page: 1 - clamp((u - 0.92) / 0.14) });
     el.style.setProperty("--t", `${ease((u - 1.15) / 0.45)}`);
   });
-  return <section ref={sec} className="outro" id="open" style={{ height: "290svh" }}><div className="tour-pin"><div className="tour-in wrap"><div className="tour-t fin"><Rise>Open it and look around</Rise><p>No account, no wallet and nothing to install.</p><Link href="/app" className="btn btn-main">Open app</Link></div><Phone><div className="ph-off"><Mark className="door-m" /></div></Phone><Spot shape="ghost" className="tour-o big" /></div><div className="door dim"><div><Mark className="door-m" /></div></div></div></section>;
+  return <section ref={sec} className="outro" id="open" style={{ height: "290lvh" }}><div className="tour-pin"><div className="tour-in wrap"><div className="tour-t fin"><Rise>Open it and look around</Rise><p>No account, no wallet and nothing to install.</p><Link href="/app" className="btn btn-main">Open app</Link></div><Phone><div className="ph-off"><Mark className="door-m" /></div></Phone><Spot shape="ghost" className="tour-o big" /></div><div className="door dim"><div><Mark className="door-m" /></div></div></div></section>;
 }

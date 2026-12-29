@@ -34,13 +34,14 @@ export const sameSite = (r: Request) => { const o = r.headers.get("origin"); ret
 export const host = (r: Request) => r.headers.get("x-forwarded-host") ?? r.headers.get("host") ?? new URL(r.url).host;
 
 /** The nonce table lives in a private schema. These two functions are its only door, and both need the server's own secret. */
-async function call(fn: string, args: Record<string, unknown>) {
+export async function call(fn: string, args: Record<string, unknown>) {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_PUBLISHABLE_KEY, db = process.env.GHOST_DB_SECRET;
   if (!url || !key || !db) throw new Error("Sign-in storage is not configured");
   const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: key, "content-type": "application/json" }, body: JSON.stringify({ p_secret: db, ...args }), signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`storage ${r.status}`);
   return r.json();
 }
-export const saveNonce = (nonce: string, address: string, msg: string, ip: string) => call("ghostai_issue_nonce", { p_nonce: nonce, p_address: address, p_message: msg, p_ip: createHmac("sha256", secret()).update(ip).digest("hex").slice(0, 24) }) as Promise<boolean>;
+export const ipHash = (ip: string) => createHmac("sha256", secret()).update(ip).digest("hex").slice(0, 24);
+export const saveNonce = (nonce: string, address: string, msg: string, ip: string) => call("ghostai_issue_nonce", { p_nonce: nonce, p_address: address, p_message: msg, p_ip: ipHash(ip) }) as Promise<boolean>;
 /** Returns the stored message once. A second call with the same nonce gets nothing. */
 export const useNonce = (nonce: string, address: string) => call("ghostai_use_nonce", { p_nonce: nonce, p_address: address }) as Promise<string | null>;

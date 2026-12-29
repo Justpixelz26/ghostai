@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { fit, LOCAL_MODELS, probe, type Device } from "../lib/models";
-import { loadLocal, NEAR_MODELS, ollamaCheck, removeModel, unloadLocal } from "../lib/inference";
+import { SHARED } from "../config";
+import { agreeShared, loadLocal, NEAR_MODELS, sharedState, type Shared, ollamaCheck, removeModel, unloadLocal } from "../lib/inference";
 import type { ModelRef } from "../lib/types";
-import { useLoad, useSaved, useSettings } from "./state";
+import { useLoad, useSaved, useSettings, useWallet } from "./state";
+import { WalletButton } from "./WalletButton";
 import { Confirm, Err, useAct } from "./ui";
 
 const size = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb} MB`);
@@ -72,8 +74,9 @@ export function ModelPicker({ value, onPick, agents = false }: { value: ModelRef
           {!o && value.mode === "ollama" && value.model && <p className="mt-3">In use: {value.model}</p>}
         </>}
         {tab === "near" && <>
-          <p className="hint">Runs in sealed cloud hardware, paid from your own NEAR AI Cloud account. Your browser checks the hardware before it sends anything.</p>
-          {!s?.near ? <Link className="btn btn-side btn-sm mt-3" href="/app/settings#near">Add your key</Link>
+          <p className="hint">Runs in sealed cloud hardware. Your browser checks the hardware and encrypts your text before it sends anything.</p>
+          {s && !s.near && <FreePrivate on={value.mode === "near" && value.model === SHARED.model} pick={() => onPick({ mode: "near", model: SHARED.model })} />}
+          {!s?.near ? <Link className="btn btn-side btn-sm mt-3" href="/app/settings#near">Use your own key</Link>
             : <ul className="rows mt-1">{NEAR_MODELS.map((m) => { const on = value.mode === "near" && value.model === m.id; return <li key={m.id} className="flex items-center justify-between gap-4 py-3"><p className="font-semibold">{m.name}</p><button className={`btn btn-sm ${on ? "bg-raised" : "btn-side"}`} aria-pressed={on} onClick={() => onPick({ mode: "near", model: m.id })}>{on ? "In use" : "Use"}</button></li>; })}</ul>}
         </>}
         {tab === "ironclaw" && <>
@@ -84,4 +87,19 @@ export function ModelPicker({ value, onPick, agents = false }: { value: ModelRef
       </div>
     </div>
   );
+}
+/** The project's free allowance. Shown only when the server says it is switched on. */
+function FreePrivate({ on, pick }: { on: boolean; pick: () => void }) {
+  const w = useWallet(), [x, setX] = useState<Shared | null>(null), { busy, error, act } = useAct();
+  useEffect(() => { void sharedState().then(setX); }, [w.session]);
+  if (!x?.on) return null;
+  const left = Math.max(0, (x.perDay ?? 0) - (x.used ?? 0));
+  return <div className="my-3 rounded-[10px] border border-line p-4">
+    <p className="font-semibold">{SHARED.name}, free</p>
+    <p className="hint">{x.signedIn && x.agreed ? `${left} of ${x.perDay} messages left today.` : `${x.perDay} messages a day, paid for by GhostAi.`}</p>
+    {!x.signedIn ? <><p className="mt-2">Sign in with a Solana wallet so the allowance can be shared fairly. It costs nothing.</p><WalletButton className="btn btn-side btn-sm mt-3" /></>
+      : !x.agreed ? <><p className="mt-2">Your messages are answered by NEAR AI under <a className="link" href="https://near.ai/terms-of-service" target="_blank" rel="noopener noreferrer">its terms</a> and <Link className="link" href="/docs#shared">our rules for the allowance</Link>.</p><button className="btn btn-main btn-sm mt-3" disabled={busy} onClick={() => act(async () => { await agreeShared(); setX(await sharedState()); pick(); })}>Agree and use it</button></>
+      : <button className={`btn btn-sm mt-3 ${on ? "bg-raised" : "btn-side"}`} aria-pressed={on} disabled={!left} onClick={pick}>{on ? "In use" : "Use"}</button>}
+    <Err>{error}</Err>
+  </div>;
 }

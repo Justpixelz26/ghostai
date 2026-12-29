@@ -33,6 +33,9 @@ export const ACTIVE_COSTS: { what: string; usdPerMonth: number }[] = [
 ];
 
 export type Status = "Available" | "In development" | "Planned" | "Awaiting funding";
+/** Free private AI paid for by the project. The server refuses anything outside these limits. */
+export const SHARED = { model: "z-ai/glm-5.3-flash", name: "GLM 5.3 Flash", perDay: 20, maxTokens: 2048, terms: "2026-12-28" };
+
 export const ROADMAP: { name: string; summary: string; status: Status; items: string[] }[] = [
   {
     name: "Genesis", status: "Available", summary: "The working product. It runs whether or not the token ever earns a fee.",

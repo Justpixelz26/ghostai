@@ -3,11 +3,18 @@
   "framework": "vite",
   "rewrites": [
     {
+      "source": "/api/near/v1/:path*",
+      "destination": "/api/near"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
   ],
   "functions": {
+    "api/near.ts": {
+      "maxDuration": 180
+    },
     "api/treasury.ts": {
       "maxDuration": 60
     }

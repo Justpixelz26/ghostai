@@ -1,3 +1,4 @@
+import { SHARED } from "../config";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 import { engineId, LOCAL_MODELS, probe } from "./models";
 import { localFetch, loopback } from "./net";
@@ -146,7 +147,8 @@ export async function* lines(body: ReadableStream<Uint8Array>) {
 /* ---------- NEAR AI Cloud, with your own key ---------- */
 const nearCache = new Map<string, unknown>();
 async function nearClient(key: string) {
-  const id = key;
+  // Without a key of their own, people use the project's allowance. The relay holds the key and passes on text it cannot read.
+  const id = key || "shared";
   if (!nearCache.has(id)) {
     const { Buffer } = await import("buffer/");
     (globalThis as { Buffer?: unknown }).Buffer ??= Buffer;
@@ -155,22 +157,32 @@ async function nearClient(key: string) {
     // The signatures inside are still checked here, against the vendors' own roots.
     const cpu = { intel: s.createDefaultIntelCpuVerifier({ pccsUrl: "https://cloud.near.ai/api/proxy/pccs" }) };
     const gpu = { nvidia: s.createDefaultNvidiaGpuVerifier({ nrasUrl: "https://cloud.near.ai/api/proxy/nras/v3/attest/gpu" }) };
-    nearCache.set(id, new s.InferenceClient({ apiKey: key, e2ee: true, gatewayVerification: { verifiers: { cpu } }, modelVerification: { verifiers: { cpu, gpu } } }));
+    nearCache.set(id, new s.InferenceClient({ ...(key ? { apiKey: key } : { baseUrl: `${location.origin}/api/near/v1`, e2eeVersion: 3 as const }), e2ee: true, gatewayVerification: { verifiers: { cpu } }, modelVerification: { verifiers: { cpu, gpu } } }));
   }
   return nearCache.get(id) as import("@nearai/inference-sdk").InferenceClient;
+}
+export type Shared = { on: boolean; signedIn?: boolean; agreed?: boolean; used?: number; perDay?: number };
+export async function sharedState(): Promise<Shared> { try { const r = await fetch("/api/near"); return r.ok ? await r.json() : { on: false }; } catch { return { on: false }; } }
+export async function agreeShared() { const r = await fetch("/api/near", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agree: SHARED.terms }) }); if (!r.ok) throw new Error((await r.json().catch(() => null))?.error?.message ?? "That did not save. Try again."); }
+async function sharedReady() {
+  const x = await sharedState();
+  if (!x.on) throw new Error("The free allowance is not available right now. You can add your own NEAR AI Cloud key in Settings, or use a model on your device.");
+  if (!x.signedIn) throw new Error("Sign in with your wallet to use the free allowance.");
+  if (!x.agreed) throw new Error("Open the model picker and accept the terms for the free allowance first.");
+  if ((x.used ?? 0) >= (x.perDay ?? 0)) throw new Error("You have used today's free messages. They start again at midnight UTC.");
 }
 export const forgetNear = () => nearCache.clear();
 /** Open-weight models NEAR lists as running in its own confidential hardware (checked 28 Dec 2026). */
 export const NEAR_MODELS = [{ id: "z-ai/glm-5.3-flash", name: "GLM 5.3 Flash" }, { id: "Qwen/Qwen3.8-27B", name: "Qwen 3.8 27B" }];
 export async function nearVerify(key: string, model: string) { await (await nearClient(key)).verify(model); }
 async function near(ref: ModelRef, messages: ChatMsg[], p: Params, o: ChatOpts): Promise<ChatResult> {
-  const key = (await settings()).near?.key;
-  if (!key) throw new Error("Add your NEAR AI Cloud key in Settings first.");
+  const key = (await settings()).near?.key ?? "";
+  if (!key) await sharedReady();
   const c = await nearClient(key);
   let id = "", text = "", usage: ChatResult["usage"];
   try {
     const s = await c.chat.completions.create(
-      { model: ref.model, messages: messages as never, stream: true, stream_options: { include_usage: true }, temperature: p.temperature, top_p: p.topP, max_tokens: o.maxTokens ?? p.maxTokens },
+      { model: key ? ref.model : SHARED.model, messages: messages as never, stream: true, stream_options: { include_usage: true }, temperature: p.temperature, top_p: p.topP, max_tokens: key ? o.maxTokens ?? p.maxTokens : Math.min(o.maxTokens ?? p.maxTokens, SHARED.maxTokens) },
       { signal: o.signal } as never,
     );
     for await (const ch of s as unknown as AsyncIterable<{ id: string; choices: { delta?: { content?: string } }[]; usage?: { prompt_tokens: number; completion_tokens: number } }>) {
@@ -183,6 +195,7 @@ async function near(ref: ModelRef, messages: ChatMsg[], p: Params, o: ChatOpts):
   } catch (e) {
     if (o.signal?.aborted) throw aborted();
     const m = (e as Error).message ?? "";
+    if (!key) throw new Error(`The free allowance did not answer. ${m}`);
     if (/401|unauthor|invalid.*key/i.test(m)) throw new Error("NEAR AI Cloud did not accept that key.");
     if (/402|credit|balance|quota/i.test(m)) throw new Error("Your NEAR AI Cloud account has no credit left.");
     throw new Error(`Nothing was sent unless verification passed first. ${m}`);

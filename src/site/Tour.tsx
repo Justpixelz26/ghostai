@@ -9,11 +9,11 @@ import { Rise } from "./motion";
 type Frame = { src: string; tap: number[] | null };
 const F = frames as Record<string, Frame[]>;
 const STEPS: { k: string; shape: Shape; t: string; d: string }[] = [
-  { k: "research", shape: "coin", t: "Give it a token", d: "Create an agent, paste an address and press Run. It reads price, liquidity and volume from DEX Screener and shows the source." },
-  { k: "ask", shape: "shield", t: "It stops and asks", d: "Reading the token on Solana needs your permission here, so the agent waits. Allow it once and it carries on." },
-  { k: "limits", shape: "dial", t: "You set the limits", d: "Each tool can be allowed, asked about or off. Cap the steps, the minutes and the runs per day. The model can't change any of it." },
+  { k: "chat", shape: "ghost", t: "Ask it anything", d: "Work, health, money or family. The model answers on your own device, and every answer says where it was processed." },
+  { k: "model", shape: "dial", t: "Choose where it thinks", d: "In your browser, on your computer through Ollama, or in NEAR AI's sealed cloud hardware with your own key." },
   { k: "vault", shape: "lock", t: "Lock what it knows", d: "Chats, notes and agent wallets are encrypted on your device. Add a passphrase and they stay shut without it." },
-  { k: "send", shape: "arrow", t: "You press send", d: "A transfer is tested on Solana first. Then it needs your passphrase. An agent never gets that far by itself." },
+  { k: "agent", shape: "shield", t: "Hand over the work", d: "An agent does research in steps. It stops and asks before it does anything you haven't allowed." },
+  { k: "send", shape: "arrow", t: "You press send", d: "An agent can prepare a Solana transfer for you. It can't sign or send one. That takes your passphrase." },
 ];
 const IN = 1, EACH = 0.8, OUT = 1.35, N = STEPS.length, LONG = IN + EACH * N + OUT, TURN = [-15, 14, -14, 15, -12];
 /** The phone turns to face you, plays recordings of the real app, then opens up into the rest of the page. */
@@ -38,7 +38,7 @@ export function Tour() {
       <div className="tour-i" aria-hidden="true">This is<br />the app</div>
       <div className="tour-t"><div className="tour-w">{STEPS.map((x, n) => <div key={x.k} data-on={n === i} data-past={n < i} aria-hidden={n !== i}><h2>{x.t}</h2><p>{x.d}</p></div>)}</div>
         <ol>{STEPS.map((x, n) => <li key={x.k}><button aria-current={n === i ? "step" : undefined} aria-label={x.t} onClick={() => go(n)}><i style={{ transform: `scaleX(calc(clamp(0, var(--v) - ${n}, 1)))` }} /></button></li>)}</ol>
-        <small>Recorded in the app. Market data is from Dec 28, 2026, and the wallet is a test wallet.</small></div>
+        <small>Recorded in the app on a computer. The answer is from Qwen3 0.6B, a very small model. The wallet is a test one, and token data is from Dec 28, 2026.</small></div>
       <Phone>
         {near && STEPS.flatMap((x, n) => F[x.k].map((y, m) => <img key={y.src} src={`${import.meta.env.BASE_URL}phone/${y.src}.webp`} width={390} height={844} alt={n === i && m === f ? `${x.t}: ${x.d}` : ""} data-on={n === i && m === f} data-past={n < i || (n === i && m < f)} decoding="async" />))}
         {tap && <span key={`${i}-${f}`} className="tap" style={{ left: `${tap[0]}%`, top: `${tap[1]}%` }} />}

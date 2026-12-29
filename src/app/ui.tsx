@@ -57,17 +57,21 @@ export function Said({ text }: { text: string }) {
   parts.forEach((part, pi) => {
     if (pi % 2) { out.push(<pre key={`c${pi}`} className="code" tabIndex={0}>{part.replace(/^[\w-]*\n/, "").trimEnd()}</pre>); return; }
     for (const [bi, block] of part.split(/\n{2,}/).entries()) {
-      let list: { o: boolean; items: string[] } | null = null, para: string[] = [];
+      let list: { o: boolean; from: number; items: string[] } | null = null, para: string[] = [], quote: string[] = [];
       const k = `${pi}-${bi}`;
       const flush = () => {
+        if (quote.length) out.push(<blockquote key={`${k}q${out.length}`}>{quote.flatMap((l, i) => (i ? [<br key={`b${i}`} />, ...inline(l)] : inline(l)))}</blockquote>);
         if (para.length) out.push(<p key={`${k}p${out.length}`}>{para.flatMap((l, i) => (i ? [<br key={`b${i}`} />, ...inline(l)] : inline(l)))}</p>);
-        if (list) { const items = list.items.map((l, i) => <li key={i}>{inline(l)}</li>); out.push(list.o ? <ol key={`${k}l${out.length}`}>{items}</ol> : <ul key={`${k}l${out.length}`}>{items}</ul>); }
-        para = []; list = null;
+        if (list) { const items = list.items.map((l, i) => <li key={i}>{inline(l)}</li>); out.push(list.o ? <ol key={`${k}l${out.length}`} start={list.from}>{items}</ol> : <ul key={`${k}l${out.length}`}>{items}</ul>); }
+        para = []; list = null; quote = [];
       };
       for (const l of block.split("\n")) {
-        const h = /^#{1,6}\s+(.*)/.exec(l), li = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)/.exec(l);
+        const q = /^\s*>\s?(.*)/.exec(l), h = /^#{1,6}\s+(.*)/.exec(l), li = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)/.exec(l);
+        if (q) { if (para.length || list) flush(); if (q[1].trim()) quote.push(q[1]); continue; }
+        if (quote.length) flush();
+        if (/^\s*(?:-{3,}|\*{3,})\s*$/.test(l)) { flush(); continue; }
         if (h) { flush(); out.push(<h4 key={`${k}h${out.length}`}>{inline(h[1])}</h4>); }
-        else if (li) { if (para.length || (list && list.o !== !!li[1])) flush(); (list ??= { o: !!li[1], items: [] }).items.push(li[2]); }
+        else if (li) { if (para.length || (list && list.o !== !!li[1])) flush(); (list ??= { o: !!li[1], from: Number(li[1] ?? 1), items: [] }).items.push(li[2]); }
         else if (l.trim()) { if (list) flush(); para.push(l); }
       }
       flush();

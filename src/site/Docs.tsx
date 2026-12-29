@@ -13,7 +13,7 @@ export default function Docs() {
         <main className="doc">
           <h1 className="head">Docs</h1>
           <h2 id="what">What it is</h2>
-          <p>{SITE.name} is an app for private AI chat and AI agents, made for people who use Solana. The AI model can run inside your browser or on your own computer, so your words do not have to go anywhere. Agents can look up tokens, wallets and projects for you, within limits you set.</p>
+          <p>{SITE.name} is an app for private AI chat and AI agents. The AI model can run inside your browser or on your own computer, so your words do not have to go anywhere. Agents can do research for you within limits you set, including on Solana tokens, wallets and projects.</p>
           <h2 id="start">Quick start</h2>
           <ol><li>Open <Link href="/app">the app</Link> in a current version of Chrome or Edge on a computer.</li><li>Press Choose a model. The app checks your device and shows what fits.</li><li>Download one. It is saved for next time.</li><li>Ask something.</li><li>Go to Ghost Agents and create the Analyst. Paste a token address and press Run.</li></ol>
           <p>On a phone, most models are too large. Agents still work there without a model: they collect the data and show it as it is.</p>

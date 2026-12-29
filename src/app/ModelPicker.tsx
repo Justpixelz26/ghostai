@@ -33,7 +33,7 @@ export function ModelPicker({ value, onPick, agents = false }: { value: ModelRef
   const dl = useAct();
   useEffect(() => { void probe().then(setD); }, []);
   const find = () => act(async () => setO(await ollamaCheck(s!.ollama.url)));
-  const tabs: [typeof tab, string][] = [["local", "This browser"], ["ollama", "Ollama"], ["near", "NEAR AI Cloud"], ...(agents ? [["ironclaw", "IronClaw"], ["none", "No model"]] as [typeof tab, string][] : [])];
+  const tabs: [typeof tab, string][] = [["local", "This browser"], ["ollama", "Ollama"], ["near", "NEAR AI"], ...(agents ? [["ironclaw", "IronClaw"], ["none", "No model"]] as [typeof tab, string][] : [])];
   return (
     <div>
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Where the model runs">

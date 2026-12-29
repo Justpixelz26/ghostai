@@ -31,7 +31,7 @@ export function Fits() {
     {d ? <p role="status">{d.ok ? "Green runs well here, amber is tight, grey is too large." : `${d.reason} Agents still work without a model.`}</p> : <button className="btn btn-main" disabled={busy} onClick={() => { setBusy(true); void probe().then(setD); }}>{busy ? "Checking" : "See what fits this device"}</button>}</div>;
 }
 export function LockNote() {
-  const [note, setNote] = useState("Moving half to cold storage on Friday."), [pass, setPass] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [show, setShow] = useState("");
+  const [note, setNote] = useState("Spare key is under the third plant pot."), [pass, setPass] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [show, setShow] = useState("");
   const [box, setBox] = useState<{ salt: Uint8Array<ArrayBuffer>; iv: Uint8Array<ArrayBuffer>; ct: Uint8Array<ArrayBuffer> } | null>(null);
   // the note visibly turns into its real ciphertext
   useEffect(() => {
@@ -49,7 +49,7 @@ export function LockNote() {
 }
 type Way = "cloud" | "here" | "near";
 export function Journey() {
-  const [text, setText] = useState("Should I sell half before Friday?"), [way, setWay] = useState<Way>("cloud"), [sealed, setSealed] = useState(""), key = useRef<CryptoKey>(undefined);
+  const [text, setText] = useState("How do I tell my family I lost my job?"), [way, setWay] = useState<Way>("cloud"), [sealed, setSealed] = useState(""), key = useRef<CryptoKey>(undefined);
   useEffect(() => {
     let on = true;
     void (async () => { key.current ??= await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt"]); const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: crypto.getRandomValues(new Uint8Array(12)) }, key.current, new TextEncoder().encode(text || " ")); if (on) setSealed(hex(new Uint8Array(ct))); })();

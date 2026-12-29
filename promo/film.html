@@ -24,7 +24,7 @@ img{display:block}
  <div class=a id=st style="left:410px;top:212px;width:396px;height:24px;background:#121214;overflow:hidden;font:500 15.6px/24px DejaVu Sans Mono,monospace;letter-spacing:0;color:#c9c9cc;white-space:pre"><div id=sti></div></div>
  <div class=a id=cur style="width:3px;height:30px;background:#f2f2f0"></div></div></div>
 <div class="s p3" id=s3 style="background:#0a0a0b"><div class=a id=w3 style="left:0;top:0;width:1920px;height:1080px">
- <div class=win id=win style="left:210px;top:330px"><div class=bar><i></i><i></i><i></i><span>ghostai-tau.vercel.app</span><svg id=nf width=30 height=26 viewBox="0 0 30 26" fill=none stroke=#f2f2f0 stroke-width=2.6 stroke-linecap=round><path d="M2 9a19 19 0 0 1 26 0M7 14.500a12 12 0 0 1 16 0M11.500 19.500a5.500 5.500 0 0 1 7 0"/><path id=sl d="M4 2L26 25" stroke-width=3 /></svg></div><img id=chat style="width:1500px"></div></div>
+ <div class=win id=win style="left:210px;top:330px"><div class=bar><i></i><i></i><i></i><span>ghostai.io</span><svg id=nf width=30 height=26 viewBox="0 0 30 26" fill=none stroke=#f2f2f0 stroke-width=2.6 stroke-linecap=round><path d="M2 9a19 19 0 0 1 26 0M7 14.500a12 12 0 0 1 16 0M11.500 19.500a5.500 5.500 0 0 1 7 0"/><path id=sl d="M4 2L26 25" stroke-width=3 /></svg></div><img id=chat style="width:1500px"></div></div>
  <div class=h id=t3a style="left:0;width:1920px;text-align:center;top:0;font-size:150px">Turn off the Wi-Fi<span class=tg id=tg><b></b></span></div>
  <div class=h id=t3b style="left:0;width:1920px;text-align:center;top:0;font-size:190px;letter-spacing:-.055em">It still answers.</div></div>
 <div class="s p3" id=s4 style="background:#e8e8e3;color:#0a0a0b"><div class=h id=t4a style="left:120px;top:330px;font-size:168px;font-weight:620"></div><div class=h id=t4b style="left:128px;top:540px;font-size:84px;line-height:1.08"></div>
@@ -101,7 +101,7 @@ window.seek=async T=>{const W=[];
  if(T>=21.45){const s=T-21.45,a=out(P(T,21.45,22.6));ghost({x:960,y:350,s:L(300,330,a),yaw:L(-1.5,-.1,a)+.28*Math.sin(Math.max(0,s-1.1)*.8),pitch:.03*Math.sin(s),blink:T>24.3&&T<24.5?Math.abs(T-24.4)/.1:1,t:s+7,inn:L(.3,1,P(T,21.45,22.2))});
   const k=out(P(T,21.95,22.6)),n=$('n6');n.style.letterSpacing=L(.5,-.055,k)+'em';n.style.fontStretch=L(125,104,k)+'%';n.style.opacity=P(T,21.95,22.15);n.style.filter=k<.98?`blur(${8*(1-k)}px)`:'none';
   const f=$('f6');f.style.opacity=P(T,22.6,22.8);f.style.transform=`translateY(${L(14,0,out(P(T,22.6,22.95)))}px)`;
-  const U='ghostai-tau.vercel.app',m=Math.floor(U.length*P(T,22.95,23.7));$('u6').style.visibility=T<22.9?'hidden':'visible';$('u6').innerHTML=U.slice(0,m)+(T<23.9||T*2%1<.5?`<span style="border-left:3px solid #0a0a0b"></span>`:'')+`<span style="opacity:0">${U.slice(m)}</span>`}
+  const U='ghostai.io',m=Math.floor(U.length*P(T,22.95,23.7));$('u6').style.visibility=T<22.9?'hidden':'visible';$('u6').innerHTML=U.slice(0,m)+(T<23.9||T*2%1<.5?`<span style="border-left:3px solid #0a0a0b"></span>`:'')+`<span style="opacity:0">${U.slice(m)}</span>`}
  await Promise.all(W);gl.finish()};
 window.ready=(async()=>{OFF=await(await fetch('off/0.json')).json();PH=await(await fetch('ph/log.json')).json();await document.fonts.load('600 40px M');await document.fonts.ready;await $('jr2').decode()})();
 </script>

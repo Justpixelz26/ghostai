@@ -21,7 +21,7 @@ export type Sub = { endpoint: string; p256dh: string; auth: string };
 export async function push(s: Sub, body: { title: string; body: string; url: string }): Promise<"ok" | "gone" | "failed"> {
   if (!pushHost(s.endpoint)) return "gone";
   try {
-    await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(body), { vapidDetails: { subject: "https://ghostai-tau.vercel.app", ...vapid() }, TTL: 86400, timeout: 10_000 });
+    await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(body), { vapidDetails: { subject: "https://ghostai.io", ...vapid() }, TTL: 86400, timeout: 10_000 });
     return "ok";
   } catch (e) {
     const c = (e as { statusCode?: number }).statusCode;

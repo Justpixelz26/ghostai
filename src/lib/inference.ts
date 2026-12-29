@@ -78,8 +78,9 @@ async function loadCpu(id: string, url: string) {
     const m = await mine.modelManager.getModelOrDownload({ url }, { progressCallback: ({ loaded, total }: { loaded: number; total: number }) => { if (!stopped()) setLoad({ progress: total ? loaded / total : 0, text: "Downloading" }); } } as never);
     if (stopped()) throw aborted();
     setLoad({ progress: 1, text: "Preparing" });
+    // Browsers count two per real core. Using more threads than real cores makes this slower.
     const cores = navigator.hardwareConcurrency || 4;
-    await mine.loadModel(m, { n_gpu_layers: 0, n_ctx: 4096, n_threads: Math.max(1, Math.min(8, cores > 4 ? Math.round(cores * 0.75) : cores - 1)) });
+    await mine.loadModel(m, { n_gpu_layers: 0, n_ctx: 4096, n_threads: Math.max(1, Math.min(4, Math.floor(cores / 2))) });
     if (stopped()) throw aborted();
     setLoad({ model: id, loading: null, progress: 1, text: "Ready" });
   } catch (e) {

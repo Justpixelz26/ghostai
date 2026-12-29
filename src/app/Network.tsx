@@ -102,7 +102,7 @@ export default function Network() {
     } catch { setNote("That file is not a GhostAi chat."); }
   }
   const sorted = useMemo(() => [...(all ?? [])].sort((a, b) => b.updated - a.updated), [all]);
-  const suggested = LOCAL_MODELS[2];
+  const suggested = LOCAL_MODELS[0];
 
   return (
     <div className="chat">
@@ -131,7 +131,7 @@ export default function Network() {
             {conv.messages.length === 0 && (
               <div className="pt-[7vh]">
                 <h2 className="title">What do you want to ask?</h2>
-                <p className="mt-2 max-w-prose text-soft">{ready ? `${modelName(conv.ref)} answers through ${MODE_NAME[conv.ref.mode]}.` : saved.length ? "Choose one of your models to start." : `First, get a model. ${suggested.name} is a ${(suggested.size / 1000).toFixed(1)} GB download, and it is saved for next time.`}</p>
+                <p className="mt-2 max-w-prose text-soft">{ready ? `${modelName(conv.ref)} answers through ${MODE_NAME[conv.ref.mode]}.` : saved.length ? "Choose one of your models to start." : `First, get a model. ${suggested.name} is a ${suggested.size} MB download that works on almost any computer. It is saved for next time.`}</p>
                 {!ready && <button className="btn btn-main mt-5" onClick={() => setPicking(true)}>Choose a model</button>}
               </div>
             )}

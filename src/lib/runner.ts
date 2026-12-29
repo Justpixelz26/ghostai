@@ -132,12 +132,22 @@ async function viaModel(l: Live, agent: Agent): Promise<Processing> {
   let addrs = known(`${run.goal} ${agent.objective} ${agent.watch?.addresses.join(" ") ?? ""}`);
   const evidence: string[] = run.steps.flatMap((s) => (s.kind === "tool" && s.status === "ok" ? [untrusted(s.tool, s.output ?? "")] : []));
   const done = new Set<string>();
-  let last: Processing = { kind: "local" };
-  for (let i = 0; i < agent.limits.steps; i++) {
+  let last: Processing = { kind: "local" }, used = 0;
+  // The ready-made agents always look up the addresses in the task. A small model may forget to, and would then answer from nothing.
+  if (agent.template && agent.template !== "researcher") for (const a of known(run.goal).slice(0, 2)) for (const t of allowed(agent).filter((x) => Object.keys(x.input).length === 1 && x.input.address && relevant(x, agent))) {
+    if (used >= agent.limits.steps) break;
+    await hold(l); used++;
+    done.add(`${t.name}:${JSON.stringify({ address: a })}`);
+    const out = await gate(l, agent, t.name, { address: a }, (p) => set(l, p));
+    if ("refused" in out) evidence.push(`${t.name}: ${out.refused}`);
+    else evidence.push(untrusted(t.name, out.text));
+  }
+  for (let i = used; i < agent.limits.steps; i++) {
     await hold(l);
     const usable = allowed(agent).filter((t) => (addrs.length || !Object.values(t.input).some((p) => p.address)) && !(Object.keys(t.input).length === 1 && t.input.address && addrs.every((a) => done.has(`${t.name}:${JSON.stringify({ address: a })}`))));
     if (!usable.length) break;
-    const schema = { anyOf: [...usable.map((t) => ({ type: "object", additionalProperties: false, required: ["action", "input"], properties: { action: { const: t.name }, input: toolSchema(t, addrs) } })), { type: "object", additionalProperties: false, required: ["action"], properties: { action: { const: "finish" } } }] };
+    const must = !!agent.template && !evidence.length;
+    const schema = { anyOf: [...usable.map((t) => ({ type: "object", additionalProperties: false, required: ["action", "input"], properties: { action: { const: t.name }, input: toolSchema(t, addrs) } })), ...(must ? [] : [{ type: "object", additionalProperties: false, required: ["action"], properties: { action: { const: "finish" } } }])] };
     const messages: ChatMsg[] = [
       { role: "system", content: `${sys}\n\nChoose the next single step as JSON.\nTools:\n${usable.map((t) => `- ${t.name}: ${t.about} Input: ${Object.entries(t.input).map(([k, p]) => `${k} (${p.description})`).join(", ")}`).join("\n")}\n- finish: use this when the information collected is enough.\nAnswer like {"action":"${usable[0].name}","input":{...}} or {"action":"finish"}.` },
       { role: "user", content: `Task: ${run.goal}\n${addrs.length ? `Known addresses: ${addrs.slice(0, 8).join(", ")}\n` : ""}\nCollected so far:\n${evidence.length ? evidence.slice(-6).join("\n") : "Nothing yet."}\n\nNext step?` },
@@ -158,10 +168,12 @@ async function viaModel(l: Live, agent: Agent): Promise<Processing> {
   const r = await chat(run.ref, [
     { role: "system", content: `${sys}\n\nWrite the final answer in plain language with short paragraphs. ${had ? "Use only facts from the collected data, with the exact numbers. Say what is missing or unavailable. End with the main risks to check, if any." : "No live data was collected, so say that your answer comes from general knowledge and may be out of date."}` },
     { role: "user", content: `Task: ${run.goal}\n\nCollected data:\n${had ? evidence.join("\n") : "None."}` },
-  ], { ...params, temperature: 0.3 }, { signal: l.abort.signal, onText: (t) => void set(l, { answer: t }, true) });
-  await set(l, { answer: r.text });
+  ], { ...params, temperature: 0.3 }, { signal: l.abort.signal, onText: (t) => void set(l, { answer: tidy(t) }, true) });
+  await set(l, { answer: tidy(r.text) || r.text });
   return worst(last, r.processing);
 }
+/** Small models sometimes repeat the collected data before answering. It is already shown above the answer. */
+export const tidy = (t: string) => t.replace(/<data[^>]*>[\s\S]*?(<\/data>|$)/g, "").trim();
 const rank = { local: 0, runtime: 0, verified: 1, external: 2 };
 const worst = (a: Processing, b: Processing) => (rank[b.kind] >= rank[a.kind] ? b : a);
 export function parse(t: string): { action?: unknown; input?: unknown } | null {

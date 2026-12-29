@@ -1,6 +1,7 @@
 import { SHARED } from "../config";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
-import { engineId, LOCAL_MODELS, probe } from "./models";
+import type { Wllama } from "@wllama/wllama";
+import { engineId, LOCAL_MODELS, markGpu, probe } from "./models";
 import { localFetch, loopback } from "./net";
 import type { ModelRef, Params, Processing, Settings } from "./types";
 import * as V from "./vault";
@@ -25,12 +26,16 @@ export const onLoad = (f: () => void) => { subs.add(f); return () => { subs.dele
 const setLoad = (p: Partial<LoadState>) => { load = { ...load, ...p }; subs.forEach((f) => f()); };
 let engine: WebWorkerMLCEngine | null = null;
 let worker: Worker | null = null;
+let cpu: Wllama | null = null;
+const FIRST = 40_000, NEXT = 20_000;
 let queue: Promise<unknown> = Promise.resolve();
 
-export function unloadLocal() { worker?.terminate(); worker = null; engine = null; setLoad({ model: null, loading: null, progress: 0, text: "" }); }
+export function unloadLocal() { worker?.terminate(); worker = null; engine = null; void cpu?.exit().catch(() => {}); cpu = null; setLoad({ model: null, loading: null, progress: 0, text: "" }); }
 export async function loadLocal(id: string) {
-  if (load.model === id && engine) return;
+  if (load.model === id && (engine || cpu)) return;
   if (load.loading) throw new Error("Another model is still loading.");
+  const entry = LOCAL_MODELS.find((m) => m.id === id);
+  if (entry?.cpu) return loadCpu(id, entry.cpu);
   const d = await probe();
   if (!d.ok) throw new Error(d.reason);
   const real = engineId(id, d);
@@ -54,16 +59,75 @@ export async function loadLocal(id: string) {
     throw new Error(nice);
   }
 }
+/** llama.cpp in a worker, on the ordinary processor. Slower than a good graphics chip, but it runs nearly everywhere. */
+async function makeCpu() {
+  const [{ Wllama, LoggerWithoutDebug }, main, compat] = await Promise.all([import("@wllama/wllama"), import("@wllama/wllama/esm/wasm/wllama.wasm?url"), import("@wllama/wllama-compat/wasm/wllama.wasm?url")]);
+  const w = new Wllama({ default: main.default }, { logger: LoggerWithoutDebug as never, allowOffline: true });
+  w.setCompat({ wasm: compat.default });
+  return w;
+}
+async function loadCpu(id: string, url: string) {
+  unloadLocal();
+  setLoad({ loading: id, progress: 0, text: "Starting", error: undefined });
+  let mine: Wllama | null = null;
+  const stopped = () => load.loading !== id || cpu !== mine;
+  try {
+    mine = await makeCpu();
+    if (load.loading !== id) throw aborted();
+    cpu = mine;
+    const m = await mine.modelManager.getModelOrDownload({ url }, { progressCallback: ({ loaded, total }: { loaded: number; total: number }) => { if (!stopped()) setLoad({ progress: total ? loaded / total : 0, text: "Downloading" }); } } as never);
+    if (stopped()) throw aborted();
+    setLoad({ progress: 1, text: "Preparing" });
+    const cores = navigator.hardwareConcurrency || 4;
+    await mine.loadModel(m, { n_gpu_layers: 0, n_ctx: 4096, n_threads: Math.max(1, Math.min(8, cores > 4 ? Math.round(cores * 0.75) : cores - 1)) });
+    if (stopped()) throw aborted();
+    setLoad({ model: id, loading: null, progress: 1, text: "Ready" });
+  } catch (e) {
+    void mine?.exit().catch(() => {});
+    if ((e as Error).name === "AbortError") throw e;
+    const msg = (e as Error).message || String(e);
+    unloadLocal();
+    const nice = /quota|storage/i.test(msg) ? "There is not enough free space in this browser for the model." : /memory|alloc/i.test(msg) ? "This device ran out of memory. Close other tabs or try a smaller model." : /fetch|network|download/i.test(msg) ? "The download was interrupted. Try again, and it continues where it stopped." : msg;
+    setLoad({ error: nice });
+    throw new Error(nice);
+  }
+}
+async function onCpu(model: string, messages: ChatMsg[], p: Params, o: ChatOpts): Promise<ChatResult> {
+  const think = LOCAL_MODELS.find((m) => m.id === model)?.think;
+  let text = "", tps: number | undefined, usage: ChatResult["usage"];
+  const w = cpu!;
+  try {
+    const it = await w.createChatCompletion({
+      messages, stream: true, temperature: p.temperature, top_p: p.topP, max_tokens: o.maxTokens ?? p.maxTokens, abortSignal: o.signal, cache_prompt: true,
+      ...(think ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+      ...(o.schema ? { response_format: { type: "json_schema" as const, json_schema: { name: "step", schema: o.schema } } } : {}),
+    });
+    for await (const c of it) {
+      if (o.signal?.aborted) throw aborted();
+      text += c.choices[0]?.delta?.content ?? "";
+      if (c.usage) usage = { in: c.usage.prompt_tokens, out: c.usage.completion_tokens };
+      if (c.timings) tps = c.timings.predicted_per_second;
+      o.onText?.(stripThink(text));
+    }
+  } catch (e) { if (o.signal?.aborted) throw aborted(); throw e; }
+  if (o.signal?.aborted) throw aborted();
+  return { text: stripThink(text), processing: { kind: "local" as const }, tps, usage };
+}
+const cpuModels = async () => { const { ModelManager } = await import("@wllama/wllama"); return new ModelManager({ allowOffline: true }).getModels(); };
 export async function savedModels(): Promise<string[]> {
+  const have = await cpuModels().then((x) => new Set(x.map((m) => m.url))).catch(() => new Set<string>());
+  const mine = LOCAL_MODELS.filter((m) => m.cpu && have.has(m.cpu)).map((m) => m.id);
   const d = await probe();
-  if (!d.ok) return [];
+  if (!d.ok) return mine;
   const { hasModelInCache } = await import("@mlc-ai/web-llm");
-  const out: string[] = [];
-  for (const m of LOCAL_MODELS) if (await hasModelInCache(engineId(m.id, d)).catch(() => false)) out.push(m.id);
+  const out = mine;
+  for (const m of LOCAL_MODELS) if (!m.cpu && await hasModelInCache(engineId(m.id, d)).catch(() => false)) out.push(m.id);
   return out;
 }
 export async function removeModel(id: string) {
   if (load.model === id) unloadLocal();
+  const url = LOCAL_MODELS.find((m) => m.id === id)?.cpu;
+  if (url) { for (const m of await cpuModels()) if (m.url === url) await m.remove(); return; }
   const { deleteModelAllInfoInCache } = await import("@mlc-ai/web-llm");
   await deleteModelAllInfoInCache(engineId(id, await probe()));
 }
@@ -71,26 +135,38 @@ async function local(ref: ModelRef, messages: ChatMsg[], p: Params, o: ChatOpts)
   const job = queue.then(async () => {
     if (o.signal?.aborted) throw aborted();
     await loadLocal(ref.model);
+    if (cpu) return onCpu(ref.model, messages, p, o);
     const think = LOCAL_MODELS.find((m) => m.id === ref.model)?.think;
     const e = engine!;
+    // Some older graphics chips lock up. Nothing for this long means stuck, so the model is stopped before it freezes the screen.
+    let bite: (e: Error) => void = () => {}, timer = 0;
+    const stuck = new Promise<never>((_, rej) => { bite = rej; });
+    stuck.catch(() => {});
+    const feed = (ms: number) => { clearTimeout(timer); timer = window.setTimeout(() => { markGpu(true); unloadLocal(); bite(new Error("Your graphics chip stopped answering, so the model was closed. Choose Qwen3 0.6B instead. It does not use the graphics chip.")); }, ms); };
+    feed(FIRST);
     const stop = () => void e.interruptGenerate();
     o.signal?.addEventListener("abort", stop);
     try {
-      await e.resetChat();
-      const it = await e.chat.completions.create({
+      await Promise.race([e.resetChat(), stuck]);
+      const it = await Promise.race([stuck, e.chat.completions.create({
         messages, stream: true, stream_options: { include_usage: true }, temperature: p.temperature, top_p: p.topP, max_tokens: o.maxTokens ?? p.maxTokens,
         ...(o.schema ? { response_format: { type: "json_object" as const, schema: JSON.stringify(o.schema) } } : {}),
         ...(think ? { extra_body: { enable_thinking: false } } : {}),
-      });
+      })]);
       let text = "", tps: number | undefined, usage: ChatResult["usage"];
-      for await (const c of it) {
+      const go = it[Symbol.asyncIterator]();
+      for (;;) {
+        const { value: c, done } = await Promise.race([go.next(), stuck]);
+        if (done) break;
+        feed(NEXT);
         text += c.choices[0]?.delta?.content ?? "";
         if (c.usage) { usage = { in: c.usage.prompt_tokens, out: c.usage.completion_tokens }; tps = (c.usage as { extra?: { decode_tokens_per_s?: number } }).extra?.decode_tokens_per_s; }
         o.onText?.(stripThink(text));
       }
       if (o.signal?.aborted) throw aborted();
+      markGpu(false);
       return { text: stripThink(text), processing: { kind: "local" as const }, tps, usage };
-    } finally { o.signal?.removeEventListener("abort", stop); }
+    } finally { clearTimeout(timer); o.signal?.removeEventListener("abort", stop); }
   });
   queue = job.catch(() => {});
   return job;

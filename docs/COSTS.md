@@ -6,7 +6,7 @@ Checked 28 December 2026.
 |---|---|
 | Website and API | $0 extra, on the owner's existing Vercel Pro plan |
 | Sign-in table | $0 extra, in the owner's existing Supabase project |
-| Browser models | $0. Files download from Hugging Face to the visitor |
+| Browser models | $0. Files download from Hugging Face to the visitor. Processor models use llama.cpp through wllama (MIT) |
 | Ollama, IronClaw | $0. They run on the visitor's computer |
 | NEAR AI Cloud | $0. Each person uses their own key |
 | Solana and market data | $0. Public endpoints with no key and no guarantee |

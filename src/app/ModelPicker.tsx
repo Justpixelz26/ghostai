@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { fit, LOCAL_MODELS, probe, type Device } from "../lib/models";
 import { SHARED } from "../config";
@@ -44,23 +44,23 @@ export function ModelPicker({ value, onPick, agents = false }: { value: ModelRef
       <div className="mt-4" role="tabpanel">
         {tab === "local" && <>
           <p className="hint">Runs here. Nothing you type leaves this device.</p>
-          {d && !d.ok && <p className="mt-3">{d.reason} You can use Ollama on a computer or your own NEAR AI Cloud key instead.</p>}
           <div className="mt-3"><Progress /></div>
           <ul className="rows mt-2">
-            {LOCAL_MODELS.map((m) => {
+            {LOCAL_MODELS.map((m, i) => {
               const f = d ? fit(m, d) : null, has = saved.includes(m.id), on = value.mode === "local" && value.model === m.id;
-              return (
-                <li key={m.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+              return (<Fragment key={m.id}>
+                {(i === 0 || (!m.cpu && LOCAL_MODELS[i - 1].cpu)) && <li className="pb-1 pt-4"><p className="text-soft">{m.cpu ? "For almost any device" : "Faster, for a good graphics card"}</p>{!m.cpu && d && !d.ok && <p className="hint mt-1">{d.reason}</p>}</li>}
+                <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
                   <div className="min-w-0 flex-1 basis-56">
                     <p className="font-semibold">{m.name} <span className="font-normal text-soft">{m.maker}, {size(m.size)}</span></p>
-                    <p className="hint">{m.note} {d?.ok && f && f.fit !== "good" ? <span className={f.fit === "no" ? "text-bad" : "text-warn"}>{f.why}</span> : null}</p>
+                    <p className="hint">{m.note} {(d?.ok || m.cpu) && f && f.fit !== "good" ? <span className={f.fit === "no" ? "text-bad" : "text-warn"}>{f.why}</span> : null}</p>
                     <a className="link hint" href={m.licenseUrl} target="_blank" rel="noopener noreferrer">{m.license}</a>
                   </div>
                   <div className="flex items-center gap-2">
                     {has && <Confirm className="btn btn-text btn-sm" label="Remove" yes={`Remove ${m.name}`} ask={`This frees about ${size(m.size)}. You can download it again later.`} onYes={async () => { await removeModel(m.id); refresh(); }} />}
                     <button className={`btn btn-sm ${on ? "bg-raised" : "btn-side"}`} disabled={!d || f?.fit === "no" || !!l.loading} aria-pressed={on} onClick={() => { onPick({ mode: "local", model: m.id }); void dl.act(() => loadLocal(m.id)); }}>{on && l.model === m.id ? "In use" : has ? "Use" : "Download"}</button>
                   </div>
-                </li>
+                </li></Fragment>
               );
             })}
           </ul>

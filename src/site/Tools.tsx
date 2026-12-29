@@ -27,8 +27,8 @@ export function Inject() {
 }
 export function Fits() {
   const [d, setD] = useState<Device | null>(null), [busy, setBusy] = useState(false), max = Math.max(...LOCAL_MODELS.map((m) => m.size));
-  return <div className="fitw"><ul>{[...LOCAL_MODELS].sort((a, b) => a.size - b.size).map((m) => { const f = d?.ok ? fit(m, d) : null; return <li key={m.id} data-f={f?.fit}><b>{m.name}</b><i><u style={{ width: `${Math.max(6, (m.size / max) * 100)}%` }} /></i><span>{m.size >= 1000 ? `${(m.size / 1000).toFixed(1)} GB` : `${m.size} MB`}</span></li>; })}</ul>
-    {d ? <p role="status">{d.ok ? "Green runs well here, amber is tight, grey is too large." : `${d.reason} Agents still work without a model.`}</p> : <button className="btn btn-main" disabled={busy} onClick={() => { setBusy(true); void probe().then(setD); }}>{busy ? "Checking" : "See what fits this device"}</button>}</div>;
+  return <div className="fitw"><ul>{[...LOCAL_MODELS].sort((a, b) => a.size - b.size).map((m) => { const f = d ? fit(m, d) : null; return <li key={m.id} data-f={f?.fit}><b>{m.name}</b><i><u style={{ width: `${Math.max(6, (m.size / max) * 100)}%` }} /></i><span>{m.size >= 1000 ? `${(m.size / 1000).toFixed(1)} GB` : `${m.size} MB`}</span></li>; })}</ul>
+    {d ? <p role="status">{d.ok ? "Green runs well here, amber is tight, grey is too large." : "Green runs here without a graphics card. The grey ones need one."}</p> : <button className="btn btn-main" disabled={busy} onClick={() => { setBusy(true); void probe().then(setD); }}>{busy ? "Checking" : "See what fits this device"}</button>}</div>;
 }
 export function LockNote() {
   const [note, setNote] = useState("Spare key is under the third plant pot."), [pass, setPass] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [show, setShow] = useState("");

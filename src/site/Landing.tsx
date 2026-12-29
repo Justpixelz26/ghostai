@@ -37,7 +37,7 @@ export function Landing() {
 
         <section className="lite" id="tools"><div className="wrap">
           <div className="bento">
-            <article className="c5"><h3>Seven models you can keep</h3><p>Download one once. It answers in your browser from then on.</p><Fits /></article>
+            <article className="c5"><h3>Models you can keep</h3><p>Download one once. It answers in your browser from then on.</p><Fits /></article>
             <article className="c7 dark"><h3>Lock a note</h3><p>Real AES-256, the same as your saved chats.</p><LockNote /></article>
             <article className="c7"><h3>Give an agent rules, then test them</h3><p>Change what it may do and give it an order.</p><Rules /></article>
             <article className="c5 dark"><h3>A web page can't give orders</h3><Inject /></article>

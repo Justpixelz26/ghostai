@@ -113,3 +113,6 @@ describe("the permission rule", () => {
     expect(decide(a("allow"), "token_market", { address: "nope" }).ok).toBe(false);
   });
 });
+
+import { tidy } from "../src/lib/runner";
+it("drops data a small model repeats", () => { expect(tidy("<data>\nPrice: 1\n</data>\n\nThe price is 1.")).toBe("The price is 1."); expect(tidy("<data>\nPri")).toBe(""); });

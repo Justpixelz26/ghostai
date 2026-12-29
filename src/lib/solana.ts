@@ -3,20 +3,22 @@ import { settings } from "./inference";
 import { NetError } from "./net";
 
 /** Free public endpoints, no key. Tried in order. */
-export const RPCS = ["https://solana-rpc.publicnode.com", "https://api.mainnet.solana.com"];
+export const RPCS = ["https://solana-rpc.publicnode.com"];
+/** Our own relay, used when the public endpoint refuses this browser. Tests have no page, so no relay. */
+const RELAY = typeof location === "undefined" ? [] : [`${location.origin}/api/rpc`];
 /** The only keyless endpoint known to answer "largest holders". */
 const HOLDER_RPCS = ["https://rpc.magicblock.app/mainnet", ...RPCS];
 export const isAddress = (s: unknown): s is string => { if (typeof s !== "string" || s.length < 32 || s.length > 44) return false; try { return base58.decode(s).length === 32; } catch { return false; } };
 let last = "";
-export const lastRpc = () => new URL(last || RPCS[0]).hostname;
+export const lastRpc = () => (RELAY.includes(last) ? "through GhostAi" : new URL(last || RPCS[0]).hostname);
 export async function rpc<T>(method: string, params: unknown[], signal?: AbortSignal): Promise<T> {
   const own = (await settings()).rpc;
-  const list = own ? [own] : method === "getTokenLargestAccounts" ? HOLDER_RPCS : RPCS;
+  const list = own ? [own] : method === "getTokenLargestAccounts" ? HOLDER_RPCS : [...RPCS, ...RELAY];
   let err: Error | null = null;
   for (const url of list) {
     try {
       const t = AbortSignal.timeout(15_000);
-      const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, credentials: "omit", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: signal ? AbortSignal.any([signal, t]) : t });
+      const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, credentials: "omit", referrerPolicy: "same-origin", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: signal ? AbortSignal.any([signal, t]) : t });
       const j = await r.json();
       if (j.error) throw new Error(j.error.message);
       if (!r.ok) throw new Error(`error ${r.status}`);

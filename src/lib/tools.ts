@@ -1,5 +1,6 @@
 import { getJson, getText } from "./net";
 import { balance, change, explorer, isAddress, lastRpc, rpc, signatures } from "./solana";
+import { settings } from "./inference";
 import type { Agent, PermClass, Source } from "./types";
 import { uid } from "./types";
 import * as V from "./vault";
@@ -9,7 +10,7 @@ type Prop = { type: "string" | "number"; description: string; maxLength?: number
 export type Tool = { name: string; label: string; cls: PermClass; about: string; input: Record<string, Prop>; run: (i: any, ctx: { agent: Agent; runId: string; signal: AbortSignal }) => Promise<ToolResult> };
 export const PERM_ABOUT: Record<PermClass, { name: string; about: string }> = {
   market: { name: "Market data", about: "Sends token addresses to DEX Screener." },
-  chain: { name: "Solana data", about: "Sends addresses to a public Solana RPC." },
+  chain: { name: "Solana data", about: "Sends addresses to a public Solana RPC, and token addresses to RugCheck." },
   web: { name: "Public web sources", about: "Sends search words to GitHub, Hacker News, DefiLlama and Wikipedia." },
   memory: { name: "Save to memory", about: "Writes notes into this agent's own memory." },
   transfer: { name: "Prepare transfers", about: "Drafts a SOL transfer for you to review. It can never sign or send." },
@@ -30,6 +31,16 @@ export async function mintInfo(address: string, signal?: AbortSignal) {
   return { program: a.value!.owner, ...p.info } as { program: string; mintAuthority: string | null; freezeAuthority: string | null; supply: string; decimals: number; extensions?: { extension: string; state: any }[] };
 }
 
+/** Largest holders with their share of supply, in percent. RugCheck first, because free Solana endpoints usually refuse this question. */
+async function topHolders(address: string, supply: number, signal?: AbortSignal): Promise<{ via: string; top: { owner: string; address: string; pct: number }[] }> {
+  if (!(await settings()).rpc) try {
+    const t = AbortSignal.timeout(15_000), r = await fetch(`/api/holders?mint=${address}`, { credentials: "omit", signal: signal ? AbortSignal.any([signal, t]) : t });
+    if (r.ok) return { via: "RugCheck", top: ((await r.json()) as { holders: { owner: string; account: string; pct: number }[] }).holders.map((h) => ({ owner: h.owner, address: h.account, pct: h.pct })) };
+  } catch (e) { if (signal?.aborted) throw e; }
+  const top = (await rpc<{ value: { address: string; uiAmount: number | null }[] }>("getTokenLargestAccounts", [address], signal)).value;
+  const accs = await rpc<{ value: ({ data: { parsed?: { info: { owner: string } } } } | null)[] }>("getMultipleAccounts", [top.map((t) => t.address), { encoding: "jsonParsed" }], signal);
+  return { via: "Solana RPC", top: top.map((t, i) => ({ owner: accs.value[i]?.data?.parsed?.info?.owner ?? "", address: t.address, pct: ((t.uiAmount ?? 0) / supply) * 100 })) };
+}
 export const TOOLS: Tool[] = [
   {
     name: "token_market", label: "Token market", cls: "market", about: "Price, liquidity, volume and age of a Solana token.", input: { address: { type: "string", description: "token address", address: true } },
@@ -63,17 +74,18 @@ export const TOOLS: Tool[] = [
       const hook = has("transferHook")?.state?.programId; if (hook) { flags.push("Transfers run an extra program that could block them."); rows.push(["Transfer hook", short(hook)]); }
       if (has("defaultAccountState")?.state?.accountState === "frozen") flags.push("New holder accounts start frozen.");
       if (has("nonTransferable")) flags.push("This token cannot be transferred.");
+      let via = "";
       try {
-        const top = (await rpc<{ value: { address: string; uiAmount: number | null }[] }>("getTokenLargestAccounts", [address], signal)).value;
-        const accs = await rpc<{ value: ({ data: { parsed?: { info: { owner: string } } } } | null)[] }>("getMultipleAccounts", [top.map((t) => t.address), { encoding: "jsonParsed" }], signal);
-        const owners = accs.value.map((v) => v?.data?.parsed?.info?.owner ?? "");
+        const got = await topHolders(address, supply, signal);
+        const top = got.top; via = got.via;
+        const owners = top.map((t) => t.owner);
         const uniq = [...new Set(owners.filter(Boolean))];
         const kinds = await rpc<{ value: ({ owner: string } | null)[] }>("getMultipleAccounts", [uniq, { encoding: "base64", dataSlice: { offset: 0, length: 0 } }], signal);
         // A holder whose own account belongs to a program is usually a pool or curve, not a person.
         const isProgram = new Map(uniq.map((o, i) => [o, !!kinds.value[i] && kinds.value[i]!.owner !== "11111111111111111111111111111111"]));
         const by = new Map<string, number>();
-        top.forEach((t, i) => by.set(owners[i] || t.address, (by.get(owners[i] || t.address) ?? 0) + (t.uiAmount ?? 0)));
-        const list = [...by].sort((a, b) => b[1] - a[1]).map(([o, a]) => ({ o, share: (a / supply) * 100, pool: isProgram.get(o) ?? false }));
+        top.forEach((t, i) => by.set(owners[i] || t.address, (by.get(owners[i] || t.address) ?? 0) + t.pct));
+        const list = [...by].sort((a, b) => b[1] - a[1]).map(([o, a]) => ({ o, share: a, pool: isProgram.get(o) ?? false }));
         const people = list.filter((x) => !x.pool);
         const ten = people.slice(0, 10).reduce((s, x) => s + x.share, 0);
         rows.push(["Largest wallet", people[0] ? `${n(people[0].share)}% held by ${short(people[0].o)}` : "unavailable"], ["Ten largest wallets", `${n(ten)}%`]);
@@ -81,9 +93,9 @@ export const TOOLS: Tool[] = [
         if (pooled > 0) rows.push(["Held by programs in the top 20", `${n(pooled)}% (usually pools or curves)`]);
         if ((people[0]?.share ?? 0) > 10) flags.push(`One wallet holds ${n(people[0].share)}% of supply.`);
         if (ten > 35) flags.push(`Ten wallets hold ${n(ten)}% of supply.`);
-      } catch { rows.push(["Holder concentration", "unavailable, the public endpoint did not answer"]); }
-      const mk = src(`Solana RPC (${lastRpc()})`, explorer("token", address));
-      return { text: [...rows.map((r) => r.join(": ")), flags.length ? `Risk signals found: ${flags.join(" ")}` : "No risk signals found in these checks. That does not mean the token is safe."].join("\n"), data: { rows, flags }, sources: [mk] };
+      } catch { rows.push(["Holder concentration", "unavailable, no source answered"]); }
+      const mk = src(`Solana RPC (${lastRpc()})`, explorer("token", address)), more = via === "RugCheck" ? [src("RugCheck", `https://rugcheck.xyz/tokens/${address}`)] : [];
+      return { text: [...rows.map((r) => r.join(": ")), flags.length ? `Risk signals found: ${flags.join(" ")}` : "No risk signals found in these checks. That does not mean the token is safe."].join("\n"), data: { rows, flags }, sources: [mk, ...more] };
     },
   },
   {

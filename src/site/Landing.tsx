@@ -6,7 +6,7 @@ import { Spot, Stage } from "../ghost/Stage";
 import { TokenCheck } from "./Check";
 import { Rise, useSmooth } from "./motion";
 import { Fits, Inject, Journey, LockNote, Rules } from "./Tools";
-import { Tour } from "./Tour";
+import { Outro, Tour } from "./Tour";
 
 const SOURCES = [["DEX Screener", "Prices and pools"], ["Solana RPC", "Tokens and wallets"], ["GitHub", "Code and READMEs"], ["DefiLlama", "Value locked"], ["Hacker News", "Discussion"], ["Wikipedia", "Background"]];
 const FAQ: [string, string][] = [
@@ -35,7 +35,6 @@ export function Landing() {
         <Tour />
 
         <section className="lite" id="tools"><div className="wrap">
-          <div className="hd"><Rise>Don't take our word for it</Rise><p>Everything here is live and runs the same code as the app, right in this page.</p></div>
           <div className="bento">
             <article className="c7"><h3>Set the rules, then test them</h3><p>Change what the agent may do and give it an order.</p><Rules /></article>
             <article className="c5 dark"><h3>A web page can't give orders</h3><Inject /></article>
@@ -52,7 +51,7 @@ export function Landing() {
           <ol className="st">{ROADMAP.map((r) => <li key={r.name} data-done={r.status === "Available"}><b>{r.name}</b><span>{r.status}</span><p>{r.summary}</p></li>)}</ol></div>
           <div className="wrap duo" id="questions"><div className="hd"><Rise>Questions</Rise></div><div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></div></section>
 
-        <section className="fin wrap"><div><Rise>Open it and look around</Rise><p>No account, no wallet and nothing to install.</p><Link href="/app" className="btn btn-main">Open app</Link></div><Spot shape="ghost" className="fin-o" /></section>
+        <Outro />
       </main>
       <footer className="ft"><div className="wrap"><div><a href="/" className="brand"><Mark />{SITE.name}</a><p>Nothing here is investment advice. Independent of NEAR, Solana and the data sources it reads.</p></div><nav aria-label="Footer"><Link href="/app">App</Link><Link href="/docs">Docs</Link><Link href="/app/treasury">Treasury</Link></nav></div></footer>
     </div>

@@ -24,7 +24,7 @@ export function Landing() {
   useSmooth();
   return (
     <div className="site"><Stage />
-      <header className="top"><div className="wrap"><a href="/" className="brand"><Mark />{SITE.name}</a><nav aria-label="Main"><a href="#app">The app</a><a href="#privacy">Privacy</a><a href="#solana">Solana</a><Link href="/docs">Docs</Link><Link href="/app/treasury">Treasury</Link>{SITE.xHandle && <a href={`https://x.com/${SITE.xHandle}`} rel="noopener noreferrer" target="_blank">X</a>}</nav><Link href="/app" className="btn btn-main btn-sm">Open app</Link></div></header>
+      <header className="top"><div className="wrap"><a href="/" className="brand"><Mark />{SITE.name}</a><nav aria-label="Main"><a href="#app">The app</a><a href="#privacy">Privacy</a><a href="#solana">Solana</a><Link href="/docs">Docs</Link><Link href="/app/treasury">Treasury</Link></nav><div className="flex items-center gap-2">{SITE.xHandle && <a className="grid size-11 place-items-center text-soft hover:text-text" href={`https://x.com/${SITE.xHandle}`} rel="noopener noreferrer" target="_blank" aria-label={`${SITE.name} on X`}><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg></a>}<Link href="/app" className="btn btn-main btn-sm">Open app</Link></div></div></header>
       <main>
         <section className="hero wrap"><Spot shape="ghost" className="hero-o" /><div className="hero-c">
           <Rise as="h1" now>Private AI that runs on your device</Rise>
@@ -56,7 +56,7 @@ export function Landing() {
 
         <Outro />
       </main>
-      <footer className="ft"><div className="wrap"><div><a href="/" className="brand"><Mark />{SITE.name}</a><p>Nothing here is investment advice. Independent of NEAR, Solana and the data sources it reads.</p></div><nav aria-label="Footer"><Link href="/app">App</Link><Link href="/docs">Docs</Link><Link href="/app/treasury">Treasury</Link></nav></div></footer>
+      <footer className="ft"><div className="wrap"><div><a href="/" className="brand"><Mark />{SITE.name}</a><p>Nothing here is investment advice. Independent of NEAR, Solana and the data sources it reads.</p></div><nav aria-label="Footer"><Link href="/app">App</Link><Link href="/docs">Docs</Link><Link href="/app/treasury">Treasury</Link>{SITE.xHandle && <a href={`https://x.com/${SITE.xHandle}`} rel="noopener noreferrer" target="_blank">X (@{SITE.xHandle})</a>}</nav></div></footer>
     </div>
   );
 }

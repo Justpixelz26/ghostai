@@ -6,7 +6,7 @@ export const SITE = {
   /** Token contract address. Leave empty until the token exists. */
   contractAddress: "3grnCbDfd28hVc8jbcFGd8eEpEu7u7S8htKzhSXvpump",
   /** X handle without the @. Leave empty until the account exists. */
-  xHandle: "",
+  xHandle: "GhostAIio",
   repo: "https://github.com/Justpixelz26/ghostai",
 };
 

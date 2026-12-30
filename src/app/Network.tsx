@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUp, Download, List, Plus, RotateCcw, SlidersHorizontal, Square, Trash2, Upload, X } from "lucide-react";
 import { useLocation, useParams } from "wouter";
-import { chat, MODE_NAME, modelName } from "../lib/inference";
+import { SHARED } from "../config";
+import { chat, MODE_NAME, modelName, sharedState } from "../lib/inference";
 import { redact } from "../lib/guard";
 import { handoff } from "../lib/handoff";
 import { LOCAL_MODELS } from "../lib/models";
@@ -32,7 +33,8 @@ export default function Network() {
   const stream = useStreams()[conv.id];
   const [text, setText] = useState(() => handoff.text);
   useEffect(() => { handoff.text = ""; }, []);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<false | true | "near" | "local">(false), [free, setFree] = useState(false);
+  useEffect(() => { let here = true; void sharedState().then((x) => here && setFree(x.on)); return () => { here = false; }; }, []);
   const [tuning, setTuning] = useState(false);
   const [listing, setListing] = useState(false);
   const [note, setNote] = useState("");
@@ -131,8 +133,8 @@ export default function Network() {
             {conv.messages.length === 0 && (
               <div className="pt-[7vh]">
                 <h2 className="title">What do you want to ask?</h2>
-                <p className="mt-2 max-w-prose text-soft">{ready ? `${modelName(conv.ref)} answers through ${MODE_NAME[conv.ref.mode]}.` : saved.length ? "Choose one of your models to start." : `First, get a model. ${suggested.name} is a ${suggested.size} MB download that works on almost any computer. It is saved for next time.`}</p>
-                {!ready && <button className="btn btn-main mt-5" onClick={() => setPicking(true)}>Choose a model</button>}
+                <p className="mt-2 max-w-prose text-soft">{ready ? `${modelName(conv.ref)} answers through ${MODE_NAME[conv.ref.mode]}.` : saved.length ? "Choose one of your models to start." : free ? `Pick who answers. ${SHARED.name} is the smarter one: ${SHARED.perDay} free messages a day after a wallet sign-in, encrypted on this device and run in sealed hardware. Or download a small model that works offline, with no sign-in.` : `First, get a model. ${suggested.name} is a ${suggested.size} MB download that works on almost any computer. It is saved for next time.`}</p>
+                {!ready && (free && !saved.length ? <div className="mt-5 flex flex-wrap gap-3"><button className="btn btn-main" onClick={() => setPicking("near")}>Use the free AI</button><button className="btn btn-side" onClick={() => setPicking("local")}>Download a small model</button></div> : <button className="btn btn-main mt-5" onClick={() => setPicking(true)}>Choose a model</button>)}
               </div>
             )}
             {conv.messages.map((m, i) => (
@@ -165,7 +167,7 @@ export default function Network() {
         </form>
       </div>
 
-      <Dialog open={picking} onClose={() => setPicking(false)} title="Choose a model"><ModelPicker value={conv.ref} onPick={pick} />{ready && !l.loading && <button className="btn btn-main mt-4 w-full" onClick={() => setPicking(false)}>Start chatting</button>}</Dialog>
+      <Dialog open={!!picking} onClose={() => setPicking(false)} title="Choose a model"><ModelPicker key={String(picking)} first={typeof picking === "string" ? picking : !ready && free ? "near" : undefined} value={conv.ref} onPick={pick} />{ready && !l.loading && <button className="btn btn-main mt-4 w-full" onClick={() => setPicking(false)}>Start chatting</button>}</Dialog>
       <Dialog open={tuning} onClose={() => setTuning(false)} title="Chat settings">
         <div className="grid gap-5">
           <div><label className="label" htmlFor="title">Name</label><input id="title" className="field" value={conv.title} maxLength={80} onChange={(e) => void update({ ...conv, title: e.target.value })} /></div>

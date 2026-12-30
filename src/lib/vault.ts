@@ -155,6 +155,6 @@ export async function importAll(text: string, pass: string) {
   try { d = await C.open(await C.keyFromSecret(pass, C.unb64(b.salt)), { iv: C.unb64(b.iv), ct: C.unb64(b.ct) }, "backup"); }
   catch { throw new Error("That passphrase does not open this backup."); }
   let n = 0;
-  for (const s of STORES) if (s !== "wallets" && s !== "settings") for (const v of d[s] ?? []) if (typeof v?.id === "string") { if (s === "agents") delete (v as { hosted?: unknown }).hosted; await put(s, v); n++; }
+  for (const s of STORES) if (s !== "wallets" && s !== "settings") for (const v of d[s] ?? []) if (typeof v?.id === "string") { if (s === "agents") { delete (v as { hosted?: unknown }).hosted; delete (v as { job?: unknown }).job; } await put(s, v); n++; }
   return n;
 }

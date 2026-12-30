@@ -5,7 +5,7 @@ import { report, type Say, type Task } from "../server/research.js";
 import { sealTo, unlock } from "../server/sealed.js";
 import { call, ipHash, json } from "../server/session.js";
 /** Called by the database's timer. Writes the reports that are due. Task text and reports are never logged. */
-type Due = { id: string; address: string; endpoint: string; p256dh: string; auth: string; pub: string; task: string };
+type Due = { id: string; address: string; endpoint: string | null; p256dh: string | null; auth: string | null; pub: string; task: string };
 class Spent extends Error {}
 const say = (address: string): Say => async (messages, maxTokens) => {
   // The same allowance and monthly cap as chats. There are always at least as many bytes as tokens.
@@ -36,7 +36,8 @@ export async function POST(r: Request) {
       const kept = await db("done", { id: j.id, good, body: body && (await sealTo(j.pub, body)) });
       if (!kept.ok || !body) return;
       wrote++;
-      if ((await push(j, { title: name, body: "Today's report is ready. Open GhostAi to read it.", url: "/app/agents" })) === "gone") await db("done", { id: j.id, gone: true });
+      // An alert that can no longer be delivered does not end the job. The report still waits in the app.
+      if (j.endpoint && j.p256dh && j.auth) await push({ endpoint: j.endpoint, p256dh: j.p256dh, auth: j.auth }, { title: name, body: "Today's report is ready. Open GhostAi to read it.", url: "/app/agents" });
     }));
     return json({ due: d.due?.length ?? 0, wrote });
   } catch (e) { console.error("job-run", (e as Error).message); return json({ error: "Failed." }, 500); }

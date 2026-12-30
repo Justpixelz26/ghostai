@@ -24,8 +24,8 @@ export function Progress() {
 }
 type OM = { name: string; size: number; remote?: boolean };
 /** One picker for chats and agents. `agents` also offers IronClaw and running without a model. */
-export function ModelPicker({ value, onPick, agents = false }: { value: ModelRef; onPick: (r: ModelRef) => void; agents?: boolean }) {
-  const [tab, setTab] = useState<ModelRef["mode"] | "none">(agents && !value.model && value.mode !== "ironclaw" ? "none" : value.mode);
+export function ModelPicker({ value, onPick, agents = false, first }: { first?: "near" | "local"; value: ModelRef; onPick: (r: ModelRef) => void; agents?: boolean }) {
+  const [tab, setTab] = useState<ModelRef["mode"] | "none">(first ?? (agents && !value.model && value.mode !== "ironclaw" ? "none" : value.mode));
   const [d, setD] = useState<Device | null>(null);
   const [o, setO] = useState<{ version: string; models: OM[] } | null>(null);
   const s = useSettings();

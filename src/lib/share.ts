@@ -5,7 +5,8 @@ import { uid, type Agent, type PermClass } from "./types";
 type Card = { v: 1; n: string; i: string; o: string; t: string[]; k?: string; l: [number, number, number] };
 const enc = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const dec = (s: string) => new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
-export const shareLink = (a: Agent, origin: string) => `${origin}/app/agents/add#${enc(JSON.stringify({ v: 1, n: a.name, i: a.instructions, o: a.objective, t: a.tools, k: a.template, l: [a.limits.steps, a.limits.minutes, a.limits.runsPerDay] } satisfies Card))}`;
+export const cardOf = (a: Agent) => enc(JSON.stringify({ v: 1, n: a.name, i: a.instructions, o: a.objective, t: a.tools, k: a.template, l: [a.limits.steps, a.limits.minutes, a.limits.runsPerDay] } satisfies Card));
+export const shareLink = (a: Agent, origin: string) => `${origin}/app/agents/add#${cardOf(a)}`;
 const text = (x: unknown, max: number) => (typeof x === "string" ? x.replace(/[\u0000-\u0008\u000b-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").slice(0, max) : "");
 const num = (x: unknown, lo: number, hi: number, or: number) => (typeof x === "number" && isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x))) : or);
 /** Reads a shared agent. It arrives with every permission on "ask", and it can never arrive with transfers on. */

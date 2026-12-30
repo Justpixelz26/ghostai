@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { Copy } from "../app/ui";
-import { ROADMAP, SITE, WATCHING } from "../config";
+import { CLOSED_AI, ROADMAP, SITE } from "../config";
 import { Mark } from "../ghost/Mark";
 import { Spot, Stage } from "../ghost/Stage";
 import { Ask } from "./Ask";
@@ -11,11 +11,11 @@ import { Outro, Tour } from "./Tour";
 
 const SOURCES = [["DEX Screener", "Prices and pools"], ["Solana RPC", "Tokens and wallets"], ["GitHub", "Code and READMEs"], ["DefiLlama", "Value locked"], ["Hacker News", "Discussion"], ["Wikipedia", "Background"]];
 const FAQ: [string, string][] = [
-  ["What does it cost?", "Nothing. There is no account or subscription. You pay only for things you add yourself, such as a NEAR AI Cloud key or a Solana network fee."],
+  ["What does it cost?", "Nothing. There is no subscription. The free cloud AI needs a wallet sign-in, which costs nothing. You pay only for things you add yourself, such as a NEAR AI Cloud key or a Solana network fee."],
   ["Can an agent spend my SOL?", "No. If you allow it, an agent can prepare a transfer. It cannot sign or send one."],
-  ["Does it work on a phone?", "Agents and token checks do. For private chat, only the smallest models are sized for newer phones, and most models need a computer."],
+  ["Does it work on a phone?", "Agents and token checks do. For private chat, open the site in a wallet app such as Phantom and use the free cloud AI. Models that run on the device mostly need a computer."],
   ["Are small models any good?", "They are fine for everyday questions and weaker than the large online ones. They can be confidently wrong, so check anything that matters."],
-  ["Do agents run when the tab is closed?", WATCHING ? "A Watcher can. Turn it on and our server checks its wallets every 10 minutes and sends you an alert. Agents that use an AI model stop when the app closes, because the model runs on your device." : "Not yet. They stop when the app closes. Wallet watching that carries on is built and will be switched on soon."],
+  ["Do agents run when the tab is closed?", !CLOSED_AI ? "A Watcher can. Turn it on and our server checks its wallets every 10 minutes and sends you an alert. Other agents stop when the app closes." : "Yes, if you turn it on. A Watcher checks wallets every 10 minutes and sends alerts. Any other agent can write you a report once a day. For that our server has to read the task while it works. Everything else stops when you close the app."],
   ["Has the code been audited?", "No. It has not had a professional security audit. The docs list the known risks."],
   ["Is this ghostai.fi?", "No. That is a separate project. We are not connected to it, or to other tokens with a similar name."],
 ];
@@ -50,7 +50,7 @@ export function Landing() {
         <section className="sol wrap" id="solana"><div className="duo"><div className="hd"><Rise>It also knows Solana</Rise><p>Ready-made agents research tokens, compare them, watch wallets and check who made a token. Others explain topics or find free software, and you can build your own.</p><Link href="/app/agents" className="btn btn-side">See the agents</Link><Spot shape="coin" className="sol-o" /></div><TokenCheck /></div>
           <dl className="srcs">{SOURCES.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section>
 
-        <section className="grey" id="status"><div className="wrap duo"><div className="hd"><Rise>What is built, and what is not</Rise><p>Creator fees from the {SITE.name} token are meant to fund the rest. Everything available today works without them.</p><Link href="/app/treasury" className="btn btn-side">Treasury</Link></div>
+        <section className="grey" id="status"><div className="wrap duo"><div className="hd"><Rise>What is built, and what is not</Rise><p>Creator fees from the {SITE.name} token are meant to fund what comes next. Everything available today works without them.</p><Link href="/app/treasury" className="btn btn-side">Treasury</Link></div>
           <ol className="st">{ROADMAP.map((r) => <li key={r.name} data-done={r.status === "Available"}><b>{r.name}</b><span>{r.status}</span><p>{r.summary}</p></li>)}</ol></div>
           <div className="wrap duo" id="questions"><div className="hd"><Rise>Questions</Rise></div><div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></div></section>
 

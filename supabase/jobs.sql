@@ -4,11 +4,12 @@ create table ghostai.jobs (
   id uuid primary key default gen_random_uuid(),
   token_hash text not null check (token_hash ~ '^[0-9a-f]{64}$'),
   address text not null unique check (length(address) between 32 and 44),
-  endpoint text not null check (length(endpoint) < 1000),
-  p256dh text not null check (length(p256dh) < 200),
-  auth text not null check (length(auth) < 100),
+  -- Empty when the browser cannot show alerts. Reports then wait until the app is opened.
+  endpoint text check (length(endpoint) < 1000),
+  p256dh text check (length(p256dh) < 200),
+  auth text check (length(auth) < 100),
   pub text not null check (length(pub) < 200),
-  task text not null check (length(task) < 12000),
+  task text not null check (length(task) < 24000),
   fails int not null default 0,
   last_at timestamptz,
   next_at timestamptz not null default now(),
@@ -19,7 +20,7 @@ create table ghostai.job_reports (
   id uuid primary key default gen_random_uuid(),
   job_id uuid not null references ghostai.jobs(id) on delete cascade,
   at timestamptz not null default now(),
-  body text not null check (length(body) < 60000)
+  body text not null check (length(body) < 200000)
 );
 create index on ghostai.job_reports (job_id, at);
 create table ghostai.shared_agents (
@@ -27,7 +28,7 @@ create table ghostai.shared_agents (
   address text not null check (length(address) between 32 and 44),
   name text not null check (length(name) between 1 and 50),
   about text not null check (length(about) between 1 and 160),
-  card text not null check (length(card) < 12000),
+  card text not null check (length(card) < 24000),
   hidden boolean not null default false,
   adds int not null default 0,
   created_at timestamptz not null default now()
@@ -62,7 +63,6 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object('id',id,'address',address,'endpoint',endpoint,'p256dh',p256dh,'auth',auth,'pub',pub,'task',task)), '[]') into r from u;
     return jsonb_build_object('ok', true, 'due', r);
   elsif p_act = 'done' then
-    if (p_args->>'gone')::boolean then delete from ghostai.jobs where id = (p_args->>'id')::uuid; return '{"ok":true}'; end if;
     update ghostai.jobs set fails = case when (p_args->>'good')::boolean then 0 else fails + 1 end, last_at = case when (p_args->>'good')::boolean then now() else last_at end,
       next_at = case when not (p_args->>'good')::boolean and fails < 2 then now() + interval '20 minutes' else next_at end where id = (p_args->>'id')::uuid;
     if not found then return '{"ok":false}'; end if;

@@ -43,6 +43,10 @@ it("writes a report while the app is closed that only the right browser can read
   expect(await tick(CRON, false)).toMatchObject({ due: 0 }); // once a day
   expect((await pg.query<any>("select n from ghostai.near_use where who = $1", [A])).rows[0].n).toBe(2);
 });
+it("works without alerts, and carries on when alerts stop arriving", async () => {
+  const j = await start({ sub: null }); expect(j.status).toBe(200); expect(await tick()).toMatchObject({ wrote: 1 }); expect(sent).toHaveLength(0); await ask({ act: "clear" }, A);
+  await start(); pushStatus = 410; expect(await tick()).toMatchObject({ wrote: 1 }); expect((await pg.query("select 1 from ghostai.jobs")).rows).toHaveLength(1);
+});
 it("needs a sign-in, agreed terms, one agent for each wallet, and a real alert address", async () => {
   expect((await start({}, "")).status).toBe(401); await pg.exec("delete from ghostai.near_terms where address like 'Dez%'"); expect((await start({}, B)).status).toBe(403);
   expect((await start({ goal: " " })).status).toBe(400); expect((await start({ sub: { ...sub, endpoint: "https://evil.test/" } })).status).toBe(400); expect((await start({ pub: "x" })).status).toBe(400);

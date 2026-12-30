@@ -22,6 +22,8 @@ export type Agent = {
   watch?: { addresses: string[]; minSol: number };
   /** Set while the server keeps watching after the app closes. The token is the only way to change or stop it. */
   hosted?: { id: string; token: string };
+  /** Set while the server writes a daily report after the app closes. Only `key` can open those reports, and it never leaves this browser. */
+  job?: { id: string; token: string; key: JsonWebKey; goal: string };
 };
 export type Memory = { id: string; agentId: string; text: string; from: "agent" | "you"; at: number; pinned?: boolean };
 export type Source = { name: string; url: string; at: number };

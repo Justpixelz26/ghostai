@@ -2,11 +2,12 @@ import { Mark } from "../ghost/Mark";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bot, Landmark, LockKeyhole, MessageSquareText, Settings2 } from "lucide-react";
 import { Link, Redirect, Route, Switch, useLocation } from "wouter";
-import { SITE } from "../config";
+import { CLOSED_AI, SITE } from "../config";
 import { anyLive, scheduler } from "../lib/runner";
 import * as V from "../lib/vault";
 import { startWallets } from "../lib/wallet";
 import { AddAgent, AgentList, AgentPage } from "./Agents";
+import Directory from "./Directory";
 import Network from "./Network";
 import SettingsPage from "./Settings";
 import { useVault } from "./state";
@@ -45,6 +46,7 @@ export default function App() {
         <Switch>
           <Route path="/app/treasury"><Treasury /></Route>
           <Route path="/app/agents/add">{gate(<AddAgent />)}</Route>
+          {CLOSED_AI && <Route path="/app/agents/directory"><Directory /></Route>}
           <Route path="/app/agents/:id">{gate(<AgentPage />)}</Route>
           <Route path="/app/agents">{gate(<AgentList />)}</Route>
           <Route path="/app/vault">{gate(<VaultPage />)}</Route>

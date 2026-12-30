@@ -31,11 +31,11 @@ export async function POST(r: Request) {
       if (!s.open) return json({ error: "This month's free budget is used up." }, 429);
       const t = task(b); if (typeof t === "string") return json({ error: t }, 400);
       const u = b.sub;
-      if (!pushHost(u?.endpoint) || !KEY.test(u.p256dh ?? "") || !KEY.test(u.auth ?? "") || !goodPub(b.pub)) return json({ error: "This browser's alert address was not accepted." }, 400);
-      const sub = { endpoint: u.endpoint, p256dh: u.p256dh, auth: u.auth }, token = randomBytes(24).toString("base64url");
+      if (!goodPub(b.pub) || (u && (!pushHost(u.endpoint) || !KEY.test(u.p256dh ?? "") || !KEY.test(u.auth ?? "")))) return json({ error: "This browser's alert address was not accepted." }, 400);
+      const sub = u ? { endpoint: u.endpoint, p256dh: u.p256dh, auth: u.auth } : null, token = randomBytes(24).toString("base64url");
       const a = await db("add", { address, ...sub, pub: b.pub, token: hash(token), task: lock(t) });
       if (!a.ok) return json(a.why === "full" ? { error: "Every free place for background agents is taken right now. Your agent still works while the app is open." } : { error: "Another agent of yours already works in the background. Stop that one first.", why: "one" }, 429);
-      const sent = await push(sub, { title: t.name, body: "Working in the background. You can close GhostAi. The first report comes in a few minutes.", url: "/app/agents" });
+      const sent = !sub ? "ok" : await push(sub, { title: t.name, body: "Working in the background. You can close GhostAi. The first report comes in a few minutes.", url: "/app/agents" });
       if (sent !== "ok") { await db("del", { id: a.id, token: hash(token) }); return json({ error: "A test alert could not be sent to this browser, so nothing was started. Try again in a minute." }, 502); }
       return json({ id: a.id, token });
     }

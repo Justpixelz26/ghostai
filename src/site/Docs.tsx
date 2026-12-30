@@ -1,7 +1,7 @@
 import { Mark } from "../ghost/Mark";
 import { useEffect } from "react";
 import { Link } from "wouter";
-import { SITE, WATCHING } from "../config";
+import { CLOSED_AI, SITE, WATCHING } from "../config";
 const TOC = [["what", "What it is"], ["start", "Quick start"], ["private", "What stays private"], ["agents", "How agents work"], ["runtimes", "Ollama and IronClaw"], ["near", "NEAR AI Cloud"], ["wallets", "Wallets"], ["token", "Token and treasury"], ["limits", "Limits and costs"], ["fail", "When something fails"], ["risks", "Known risks"], ["faq", "Questions"]];
 export default function Docs() {
   useEffect(() => { document.title = `Docs | ${SITE.name}`; if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); else scrollTo(0, 0); }, []);
@@ -15,8 +15,8 @@ export default function Docs() {
           <h2 id="what">What it is</h2>
           <p>{SITE.name} is an app for private AI chat and AI agents. The AI model can run inside your browser or on your own computer, so your words do not have to go anywhere. Agents can do research for you within limits you set, including on Solana tokens, wallets and projects.</p>
           <h2 id="start">Quick start</h2>
-          <ol><li>Open <Link href="/app">the app</Link> in a current version of Chrome, Edge or Firefox on a computer.</li><li>Press Choose a model. Qwen3 0.6B works on almost any computer. The faster ones need a good graphics card.</li><li>Download one. It is saved for next time.</li><li>Ask something.</li><li>Go to Ghost Agents and create the Analyst. Paste a token address and press Run.</li></ol>
-          <p>On a phone, most models are too large. Agents still work there without a model: they collect the data and show it as it is.</p>
+          <ol><li>Open <Link href="/app">the app</Link> in a current version of Chrome, Edge or Firefox on a computer.</li><li>Press Use the free AI and sign in with a Solana wallet, or press Download a small model. Qwen3 0.6B works on almost any computer with no sign-in, but it is much weaker.</li><li>Ask something.</li><li>Go to Ghost Agents and create the Analyst. Paste a token address and press Run.</li></ol>
+          <p>On a phone, most downloads are too large. Open the site inside a wallet app such as Phantom and use the free AI. Agents still work there without a model: they collect the data and show it as it is.</p>
           <h2 id="private">What stays private</h2>
           <table><thead><tr><th>You use</th><th>Where the model runs</th><th>Who can read your text</th></tr></thead><tbody><tr><td>This browser</td><td>Your device</td><td>Only you</td></tr><tr><td>Ollama</td><td>Your computer</td><td>Only you, unless you pick one of Ollama's cloud models. Those are marked.</td></tr><tr><td>IronClaw</td><td>Your computer, with the model you set up in it</td><td>You, and the model provider you chose in IronClaw</td></tr><tr><td>NEAR AI Cloud</td><td>Sealed cloud hardware</td><td>You. The text is encrypted to the machine that runs the model.</td></tr></tbody></table>
           <p>Each answer shows how it was really processed. "Confidential inference verified" appears only after the hardware check and the signature on that answer both passed.</p>
@@ -26,19 +26,22 @@ export default function Docs() {
           <h2 id="agents">How agents work</h2>
           <p>An agent is a set of instructions, a model, a list of tools and a list of limits. When you run it:</p>
           <ol><li>The model picks one step from the tools you allowed.</li><li>The app checks that step in ordinary code: is the tool on the list, is the permission on, is the input valid? If you chose Ask each time, it waits for you.</li><li>The tool runs and the result is shown with its source and time.</li><li>This repeats until the model has enough or a limit is reached.</li><li>The model writes the answer from what was collected.</li></ol>
-          <p>Agents that use an AI model work only while the app is open, because the model runs on your device. If you close the tab, they stop.</p>
+          <p>When you close the tab, an agent stops, unless you turned on background work for it.</p>
+          {CLOSED_AI && <><h3>Daily reports</h3><p>Any agent except the Watcher can write a report once a day while the app is closed. Open the agent, sign in with a wallet and turn it on. Each wallet can run one, and each report uses 2 of its 20 free messages for that day.</p>
+          <ul><li>Our server stores the agent's name, instructions, task and allowed tools, encrypted with the server's own key. It has to open them to do the work, and sends them to NEAR AI Cloud over a normal secure connection. This is less private than chatting, where our server cannot read anything.</li><li>The finished report is encrypted to a key that only your browser has. The server keeps it for 14 days and cannot open it.</li><li>It can look things up only with tools you set to Allow: DEX Screener, RugCheck, Solana, GitHub, Hacker News and Wikipedia. It cannot prepare transfers.</li><li>Alerts say that a report is ready, not what is in it. Where alerts do not work, the report waits in the app.</li><li>Stopping it deletes the task and reports from our server. So do 30 days without opening the app.</li></ul></>}
+          <h3>Wallet watching</h3>
           {WATCHING && <p>A Watcher can carry on. When you turn on "Keep watching when GhostAi is closed", our server checks its wallets every 10 minutes and sends an alert to your browser. On a very busy wallet it reads only the newest 20 transactions at each check, so it can miss some. For the alerts it stores the wallet addresses, your SOL limit, the agent's name, your browser's alert address and the moves it found in the last 7 days. It stores no chats, notes or keys. Stopping the watch deletes all of it, and so do 30 days without opening the app. On an iPhone you first add GhostAi to the Home Screen.</p>}
-          <p>You can share an agent with a link. The link itself holds the agent's name, instructions, objective, tools and limits, and it is not saved on our server. A shared agent asks before each step until you change its permissions.</p>
+          <p>You can share an agent with a link. The link itself holds the agent's name, instructions, objective, tools and limits, and it is not saved on our server.{CLOSED_AI && " You can also list an agent in the public directory after a wallet sign-in. Then its name, instructions and objective are public, with a short form of your wallet address, until you remove it. Links, addresses and common scam wording are refused, and three reports hide an agent. We do not check agents before they appear."} A shared agent asks before each step until you change its permissions.</p>
           <p>Each agent has its own notes, settings and history. This separation is done by the app. Agents in the browser share one browser tab, so it is not a hardware or process barrier.</p>
           <h2 id="runtimes">Ollama and IronClaw</h2>
           <p><Link href="/app/settings">Settings</Link> has the exact steps for both. In short: install it, add this website to its allowed list, and press Connect. Only addresses on your own computer are accepted.</p>
           <p>With IronClaw, {SITE.name}'s Solana tools are offered to the agent and still follow your permissions here. IronClaw also has tools and memory of its own. Those follow IronClaw's settings, not ours. IronClaw encrypts the credentials it stores. We have not confirmed that it encrypts its memory files, so use disk encryption if that matters to you.</p>
           <h2 id="near">NEAR AI Cloud</h2>
-          <p>You bring your own key and pay NEAR AI directly. The app uses NEAR's official inference SDK with end-to-end encryption switched on. Before it sends a prompt, the SDK checks proof from the Intel and NVIDIA hardware. If that fails, nothing is sent.</p>
+          <p>Use the free allowance below, or bring your own key and pay NEAR AI directly. The app uses NEAR's official inference SDK with end-to-end encryption switched on. Before it sends a prompt, the SDK checks proof from the Intel and NVIDIA hardware. If that fails, nothing is sent.</p>
           <p>A browser cannot see the server's TLS certificate, so that one extra check, which the SDK does outside browsers, is not possible here. The evidence files also come through NEAR's relay, because Intel and NVIDIA do not accept requests from websites. Your browser still checks the signatures inside them.</p>
           <p>{SITE.name} is independent. It is not affiliated with, endorsed by or a partner of NEAR.</p>
           <h2 id="shared">Free private AI</h2>
-          <p>When the project has funded it, the NEAR AI tab in the model picker offers a small free allowance. If you don't see it there, it is off.</p>
+          <p>The NEAR AI tab in the model picker offers 20 free messages a day with GLM 5.3 Flash. If you don't see it there, the month's budget is used up or it is off.</p>
           <ul><li>You sign in with a wallet so the allowance can be shared fairly.</li><li>Your browser checks NEAR's hardware and encrypts what you wrote. Our server passes it on and cannot read it. It can see your wallet address, the time, the number of messages in the chat and their size.</li><li>We store your wallet address, a daily count and the date you agreed. Counts are deleted after about two days.</li><li>There is a limit for each day and for each month. When the month's budget is gone, the allowance stops.</li><li>Don't use it to break the law, harm people, resell access or get around the limits. NEAR AI's <a href="https://near.ai/terms-of-service" target="_blank" rel="noopener noreferrer">terms</a> apply too.</li></ul>
           <h2 id="wallets">Wallets</h2>
           <p>Connecting Phantom, Solflare or another Solana wallet is optional and never starts a transaction. Signing in means signing one line of text that names this site, works once and expires after five minutes.</p>
@@ -54,8 +57,8 @@ export default function Docs() {
           <h2 id="risks">Known risks</h2>
           <ul><li>This code has not had a professional security audit.</li><li>Malware or a bad browser extension on your device can read what you can read.</li><li>Clearing browser data deletes your vault. Export a copy, and back up agent wallets.</li><li>Text from websites can try to trick a model. Tools and permissions are checked outside the model, so a trick can spoil an answer but cannot sign, send or switch on a permission.</li><li>Risk checks find some warning signs, not all. A clean result does not mean a token is safe. Nothing here is investment advice.</li></ul>
           <h2 id="faq">Questions</h2>
-          <h3>Do I need an account?</h3><p>No.</p>
-          <h3>Can you read my chats?</h3><p>No. They are never sent to us.</p>
+          <h3>Do I need an account?</h3><p>No. The free cloud AI asks you to sign in with a wallet.</p>
+          <h3>Can you read my chats?</h3><p>No. Chats on your device never leave it, and free cloud chats pass through our server encrypted.{CLOSED_AI && " The one thing our server reads is the task of an agent you switched to daily reports."}</p>
           <h3>Can an agent trade for me?</h3><p>No. It can research, watch and draft a SOL transfer. You sign everything.</p>
           <h3>Is this ghostai.fi?</h3><p>No. That is a different project, a mobile wallet. We are also not connected to other tokens with a similar name.</p>
         </main>

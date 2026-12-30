@@ -1,4 +1,4 @@
-import { readHosted } from "./hosted";
+import { readHosted, readJob } from "./hosted";
 import { redact, untrusted } from "./guard";
 import { chat, lines, settings, type ChatMsg } from "./inference";
 import { localFetch, loopback } from "./net";
@@ -316,7 +316,7 @@ export function scheduler() {
     for (const r of await V.all<Run>("runs").catch(() => [])) if (["running", "waiting", "paused"].includes(r.status) && !live.has(r.id)) await V.put("runs", { ...r, status: "failed", error: "The app was closed before this run finished.", ended: Date.now() });
     while (!stop.signal.aborted) {
       if (V.getState().status === "open") try {
-        if (Date.now() - pulled > 5 * 60_000) { pulled = Date.now(); for (const a of await V.all<Agent>("agents")) if (a.hosted) await readHosted(a).catch(() => {}); }
+        if (Date.now() - pulled > 5 * 60_000) { pulled = Date.now(); for (const a of await V.all<Agent>("agents")) { if (a.hosted) await readHosted(a).catch(() => {}); if (a.job) await readJob(a).catch(() => {}); } }
         for (const a of await V.all<Agent>("agents")) if (a.schedule && !a.paused && !liveFor(a.id) && (a.nextRun ?? 0) <= Date.now()) {
           await V.put("agents", { ...a, nextRun: Date.now() + a.schedule.everyMinutes * 60_000 });
           await start(a, a.objective, "schedule").catch(() => {});

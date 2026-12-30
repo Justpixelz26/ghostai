@@ -95,7 +95,7 @@ export async function readJob(a: Agent): Promise<JobState | null> {
   for (const x of list) if (!old.has(x.id)) {
     const d = await openReport(a.job.key, x.body).catch(() => null), at = x.at * 1000;
     if (d) await V.put("runs", {
-      id: `job:${x.id}`, agentId: a.id, goal: d.goal, trigger: "schedule", status: "done", answer: d.answer, ref: { mode: "near", model: "z-ai/glm-5.3-flash" }, started: at, ended: at,
+      id: `job:${x.id}`, agentId: a.id, goal: d.goal, trigger: "schedule", status: "done", answer: d.answer, ref: { mode: "near", model: "z-ai/glm-5.3-flash" }, started: at,
       steps: d.found.map((f) => ({ kind: "tool" as const, tool: f.tool, input: { q: f.q }, status: f.ok ? ("ok" as const) : ("error" as const), output: f.text, sources: [{ name: f.name, url: f.url, at }], at })),
       processing: d.found.length || d.answer ? { kind: "external", why: "Written while GhostAi was closed. Our server sent this task to NEAR AI Cloud, so it could read the task and the report while working. It then encrypted the report to this browser and kept no readable copy." } : undefined,
     } satisfies Run);

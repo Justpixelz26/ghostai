@@ -1,7 +1,8 @@
+import Contract from "./Contract";
 import { useEffect, useState } from "react";
 import { ACTIVE_COSTS, EXPENSES, ROADMAP, SITE, TARGETS } from "../config";
 import { explorer } from "../lib/solana";
-import { Copy } from "./ui";
+
 type T = { state: "prelaunch" } | { state: "error"; why: string } | { state: "live"; at: number; wallets: string[]; balance: number; claimable: number | null; claimed: number; deposits: number; spent: number; partial: boolean; missed: number; entries: { id: string; signature: string; at: number | null; kind: "creator-fee" | "deposit" | "spend"; lamports: number; note: string }[]; solUsd: { price: number; at: number; source: string } | null };
 const KIND = { "creator-fee": "Creator fee claimed", deposit: "Other deposit", spend: "Spent" };
 export default function Treasury() {
@@ -15,9 +16,10 @@ export default function Treasury() {
       <h1 className="title">Development Treasury</h1>
       <p className="mt-2 max-w-prose text-soft">Creator fees are meant to pay for {SITE.name}'s development and infrastructure. More funding allows more features. It does not promise dates or say anything about the token's price.</p>
       <section className="panel mt-6 p-5" aria-live="polite">
-        {!t ? <p role="status">Reading Solana…</p> : t.state === "prelaunch" ? <><h2 className="sub">The token has not launched</h2><p className="mt-2 max-w-prose text-soft">There is no contract address, no treasury wallet and no revenue yet. Once they exist, this page reads them from Solana and links every transaction. If someone offers you a {SITE.name} token now, it is not ours.</p></>
+        {!t ? <p role="status">Reading Solana…</p> : t.state === "prelaunch" && SITE.contractAddress ? <><Contract /><p className="mt-3 max-w-prose text-soft">This is the only {SITE.name} token. No treasury wallet has been published yet, so there are no fee figures to show. Once one is, this page reads it from Solana and links every transaction.</p></>
+          : t.state === "prelaunch" ? <><h2 className="sub">The token has not launched</h2><p className="mt-2 max-w-prose text-soft">There is no contract address, no treasury wallet and no revenue yet. Once they exist, this page reads them from Solana and links every transaction. If someone offers you a {SITE.name} token now, it is not ours.</p></>
           : t.state === "error" ? <><h2 className="sub">Figures unavailable</h2><p className="mt-2">{t.why}</p></> : <>
-            <Copy text={SITE.contractAddress} label={`$${SITE.ticker} contract address`} />
+            <Contract />
             <dl className="rows tnum mt-4 max-w-xl">{([["Creator fees claimed", t.claimed], ["Creator fees waiting to be claimed", t.claimable], ["Other deposits", t.deposits], ["Spent from the wallets", t.spent], ["Balance now", t.balance]] as [string, number | null][]).map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-4 py-2.5"><dt>{k}</dt><dd>{v === null ? "Unavailable" : <>{sol(v)} <span className="text-soft">{usd(v)}</span></>}</dd></div>)}</dl>
             <p className="hint mt-3">Read at {new Date(t.at).toLocaleString()}.{t.solUsd ? ` Dollar values use ${t.solUsd.source} at that time.` : " Dollar values are unavailable."}{t.partial ? " Covers the latest 100 transactions of each wallet, not the full history." : ""}{t.missed ? ` ${t.missed} transactions could not be read.` : ""}</p>
           </>}

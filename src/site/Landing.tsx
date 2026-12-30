@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Copy } from "../app/ui";
+import Contract from "../app/Contract";
 import { CLOSED_AI, ROADMAP, SITE } from "../config";
 import { Mark } from "../ghost/Mark";
 import { Spot, Stage } from "../ghost/Stage";
@@ -29,8 +29,8 @@ export function Landing() {
         <section className="hero wrap"><Spot shape="ghost" className="hero-o" /><div className="hero-c">
           <Rise as="h1" now>Private AI that runs on your device</Rise>
           <p className="lead">Chat about anything without handing it to an AI company. When you want more, give the work to an agent. Free, with no account.</p>
+          {SITE.contractAddress && <div className="hero-ca"><Contract /></div>}
           <Ask />
-          {SITE.contractAddress && <div className="mt-6"><Copy text={SITE.contractAddress} label={`$${SITE.ticker} contract address`} /></div>}
         </div></section>
 
         <Tour />

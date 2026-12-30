@@ -27,8 +27,22 @@ export function check(b: any): string | null {
   for (const m of b.messages) if (!m || !["system", "user", "assistant"].includes(m.role) || typeof m.content !== "string" || !HEX.test(m.content) || Object.keys(m).some((k) => k !== "role" && k !== "content")) return "Only encrypted messages are accepted.";
   return null;
 }
+/** Asks NEAR for one word now and then, so the app never offers an allowance whose key or credit has run out. */
+let known = { ok: false, until: 0 };
+async function works(key: string) {
+  if (Date.now() < known.until) return known.ok;
+  let ok = false;
+  try {
+    const a = await fetch(UP + "chat/completions", { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify({ model: SHARED.model, max_tokens: 1, messages: [{ role: "user", content: "Hi" }] }), signal: AbortSignal.timeout(15_000), redirect: "error" });
+    ok = a.ok;
+    if (!ok) console.error("near check", a.status, (await a.text()).slice(0, 200));
+  } catch (e) { console.error("near check", (e as Error).name); }
+  known = { ok, until: Date.now() + (ok ? 30 : 1) * 60_000 };
+  return ok;
+}
 async function handle(r: Request) {
-  const key = process.env.NEARAI_API_KEY, u = new URL(r.url), i = u.pathname.indexOf("/api/near/v1/");
+  // The second name is how the key was first saved in Vercel. Secrets there cannot be renamed.
+  const key = process.env.NEARAI_API_KEY || process.env.MEARAI_API_KEY, u = new URL(r.url), i = u.pathname.indexOf("/api/near/v1/");
   const address = (() => { try { return read(r.headers.get("cookie")); } catch { return null; } })();
   if (r.method !== "GET" && !sameSite(r)) return no("Wrong site.", 403);
   if (i < 0) {
@@ -41,7 +55,7 @@ async function handle(r: Request) {
       return json({ ok: true });
     }
     const s = await ledger("status", address ?? "none", r);
-    return json({ on: !!s.open, signedIn: !!address, agreed: !!address && !!s.agreed, used: address ? s.used : 0, perDay: SHARED.perDay });
+    return json({ on: !!s.open && (await works(key)), signedIn: !!address, agreed: !!address && !!s.agreed, used: address ? s.used : 0, perDay: SHARED.perDay });
   }
   if (!key) return no("The allowance is switched off.", 503);
   if (!address) return no("Sign in with your wallet first.", 401);

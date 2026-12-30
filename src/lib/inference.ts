@@ -264,7 +264,8 @@ async function near(ref: ModelRef, messages: ChatMsg[], p: Params, o: ChatOpts):
   let id = "", text = "", usage: ChatResult["usage"];
   try {
     const s = await c.chat.completions.create(
-      { model: key ? ref.model : SHARED.model, messages: messages as never, stream: true, stream_options: { include_usage: true }, temperature: p.temperature, top_p: p.topP, max_tokens: key ? o.maxTokens ?? p.maxTokens : Math.min(o.maxTokens ?? p.maxTokens, SHARED.maxTokens) },
+      { model: key ? ref.model : SHARED.model, messages: messages as never, stream: true, stream_options: { include_usage: true }, temperature: p.temperature, top_p: p.topP, // These models think before they write, and the thinking counts. Without room for it the answer comes back empty.
+        max_tokens: key ? (o.maxTokens ?? p.maxTokens) + 2048 : SHARED.maxTokens },
       { signal: o.signal } as never,
     );
     for await (const ch of s as unknown as AsyncIterable<{ id: string; choices: { delta?: { content?: string } }[]; usage?: { prompt_tokens: number; completion_tokens: number } }>) {
@@ -282,6 +283,7 @@ async function near(ref: ModelRef, messages: ChatMsg[], p: Params, o: ChatOpts):
     if (/402|credit|balance|quota/i.test(m)) throw new Error("Your NEAR AI Cloud account has no credit left.");
     throw new Error(`Nothing was sent unless verification passed first. ${m}`);
   }
+  if (!stripThink(text).trim()) throw new Error("The AI spent its whole limit thinking and wrote no answer. Try again, or ask for something smaller.");
   try {
     const v = await c.verifyResponse(id);
     return { text: stripThink(text), usage, processing: { kind: "verified", at: Date.now(), signature: String((v as { signatureKind?: string }).signatureKind ?? "") } };

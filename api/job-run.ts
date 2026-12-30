@@ -11,7 +11,7 @@ const say = (address: string): Say => async (messages, maxTokens) => {
   // The same allowance and monthly cap as chats. There are always at least as many bytes as tokens.
   const t = await ledger("take", address, ipHash(`job:${address}`), cost(messages.reduce((n, m) => n + Buffer.byteLength(m.content) + 16, 0), maxTokens));
   if (!t.ok) throw new Spent(t.why);
-  const a = await fetch(UP + "chat/completions", { method: "POST", headers: { authorization: `Bearer ${nearKey()}`, "content-type": "application/json" }, body: JSON.stringify({ model: SHARED.model, messages, max_tokens: maxTokens, temperature: 0.3, chat_template_kwargs: { enable_thinking: false } }), signal: AbortSignal.timeout(50_000), redirect: "error" });
+  const a = await fetch(UP + "chat/completions", { method: "POST", headers: { authorization: `Bearer ${nearKey()}`, "content-type": "application/json" }, body: JSON.stringify({ model: SHARED.model, messages, max_tokens: maxTokens, temperature: 0.3 }), signal: AbortSignal.timeout(50_000), redirect: "error" });
   if (!a.ok) throw new Error(`near ${a.status}`);
   const c = ((await a.json()) as any).choices?.[0]?.message?.content;
   return typeof c === "string" ? c.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim() : "";

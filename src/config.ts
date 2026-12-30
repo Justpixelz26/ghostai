@@ -39,7 +39,7 @@ export const WATCHING = true;
 /** Turn on once the storage in supabase/jobs.sql is live. Covers daily reports and the public directory. */
 export const CLOSED_AI: boolean = false;
 /** Free private AI paid for by the project. The server refuses anything outside these limits. */
-export const SHARED = { model: "z-ai/glm-5.3-flash", name: "GLM 5.3 Flash", perDay: 20, maxTokens: 2048, terms: "2026-12-28" };
+export const SHARED = { model: "z-ai/glm-5.3-flash", name: "GLM 5.3 Flash", perDay: 20, maxTokens: 3072, terms: "2026-12-28" };
 
 export const ROADMAP: { name: string; summary: string; status: Status; items: string[] }[] = [
   {

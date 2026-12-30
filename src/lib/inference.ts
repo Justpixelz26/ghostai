@@ -230,8 +230,11 @@ async function nearClient(key: string) {
   const id = key || "shared";
   if (!nearCache.has(id)) {
     const { Buffer } = await import("buffer/");
-    (globalThis as { Buffer?: unknown }).Buffer ??= Buffer;
+    // Parts of the SDK were written for Node and look for these names while they load.
+    const g = globalThis as { Buffer?: unknown; global?: unknown; process?: unknown };
+    g.Buffer ??= Buffer; g.global ??= globalThis; g.process ??= (await import("process")).default;
     const s = await import("@nearai/inference-sdk");
+    if (!s?.InferenceClient) throw new Error("The encryption library did not load. Reload the page and try again.");
     // Intel and NVIDIA evidence services do not accept browser calls, so their public data is fetched through NEAR's relay.
     // The signatures inside are still checked here, against the vendors' own roots.
     const cpu = { intel: s.createDefaultIntelCpuVerifier({ pccsUrl: "https://cloud.near.ai/api/proxy/pccs" }) };

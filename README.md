@@ -1,6 +1,6 @@
 # GhostAi
 
-Private AI chat, plus agents that can also work with Solana. The model can run in the browser, on your own computer, or in NEAR AI Cloud's confidential hardware with your own key.
+Private AI chat, plus agents that can also work with Solana. The model can run in the browser, on your own computer, or in NEAR AI Cloud's confidential hardware, with a small free allowance or your own key.
 
 GhostAi is independent. It is not affiliated with NEAR, ghostai.fi, or other tokens with a similar name.
 

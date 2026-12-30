@@ -10,7 +10,7 @@ type Frame = { src: string; tap: number[] | null };
 const F = frames as Record<string, Frame[]>;
 const STEPS: { k: string; shape: Shape; t: string; d: string }[] = [
   { k: "chat", shape: "ghost", t: "Ask it anything", d: "Work, health, money or family. The model answers on your own device, and every answer says where it was processed." },
-  { k: "model", shape: "dial", t: "Choose where it thinks", d: "In your browser, on your computer through Ollama, or in NEAR AI's sealed cloud hardware with your own key." },
+  { k: "model", shape: "dial", t: "Choose where it thinks", d: "In your browser, on your computer through Ollama, or in NEAR AI's sealed cloud hardware, with 20 free messages a day." },
   { k: "vault", shape: "lock", t: "Lock what it knows", d: "Chats, notes and agent wallets are encrypted on your device. Add a passphrase and they stay shut without it." },
   { k: "agent", shape: "shield", t: "Hand over the work", d: "An agent does research in steps. It stops and asks before it does anything you haven't allowed." },
   { k: "send", shape: "arrow", t: "You press send", d: "An agent can prepare a Solana transfer for you. It can't sign or send one. That takes your passphrase." },

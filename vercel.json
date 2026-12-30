@@ -20,6 +20,12 @@
     },
     "api/watch-run.ts": {
       "maxDuration": 60
+    },
+    "api/job-run.ts": {
+      "maxDuration": 120
+    },
+    "api/job.ts": {
+      "maxDuration": 30
     }
   },
   "headers": [
@@ -61,7 +67,7 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     }

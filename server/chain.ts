@@ -1,6 +1,6 @@
 /** Server-side Solana reads for wallet watching. */
 export const nodes = () => (process.env.SOLANA_RPC_URL ? [process.env.SOLANA_RPC_URL] : ["https://solana-rpc.publicnode.com", "https://api.mainnet.solana.com"]);
-async function rpc<T>(method: string, params: unknown[]): Promise<T> {
+export async function rpc<T>(method: string, params: unknown[]): Promise<T> {
   let why = "no answer";
   for (const u of nodes()) try {
     const r = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(8000), redirect: "error" });

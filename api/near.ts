@@ -1,21 +1,18 @@
 import { SHARED } from "../src/config.js";
-import { call, ipHash, json, read, sameSite } from "../server/session.js";
+import { cost, ledger as book, nearKey, UP } from "../server/near.js";
+import { ipHash, json, read, sameSite } from "../server/session.js";
 /**
  * Free private AI, paid for by the project.
  * The browser encrypts message text to NEAR's verified hardware. This relay adds the project's key and enforces limits. It never sees or logs the text.
  */
-const UP = "https://cloud-api.near.ai/v1/";
 const MAX_BODY = 240_000;
-const PRICE = { in: 0.08, out: 0.5 }; // micro-dollars per token, near.ai/pricing, 28 Dec 2026
 const PASS = ["content-type", "accept", "x-signing-algo", "x-client-pub-key", "x-model-pub-key", "x-encryption-version", "x-encrypt-all-fields", "x-no-aliasing", "x-key-mode"];
 const HEX = /^[0-9a-f]{96,}$/i;
 const no = (message: string, status: number, code = "refused") => json({ error: { message, code, type: "ghostai" } }, status);
-const cap = () => Math.round((Number(process.env.NEAR_MONTHLY_CAP_USD) || 15) * 1e6);
-const ledger = (act: string, address: string, r: Request, cost = 0) =>
-  call("ghostai_near", { p_act: act, p_address: address, p_ip: ipHash(r.headers.get("x-real-ip") ?? ""), p_terms: SHARED.terms, p_cost: cost, p_day: SHARED.perDay, p_cap: cap() }) as Promise<{ ok: boolean; why?: string; agreed?: boolean; used?: number; open?: boolean }>;
+const ledger = (act: string, address: string, r: Request, micro = 0) => book(act, address, ipHash(r.headers.get("x-real-ip") ?? ""), micro);
 
 /** The most this request can cost. Encrypted text is hex, so real token counts are always lower. */
-export const ceiling = (bytes: number, maxTokens: number) => Math.ceil((bytes / 2) * PRICE.in + maxTokens * PRICE.out);
+export const ceiling = (bytes: number, maxTokens: number) => cost(bytes / 2, maxTokens);
 /** Returns why a chat request is refused, or null when it stays inside the allowance and its text is encrypted. */
 export function check(b: any): string | null {
   if (!b || typeof b !== "object" || Array.isArray(b)) return "The request was not readable.";
@@ -41,8 +38,7 @@ async function works(key: string) {
   return ok;
 }
 async function handle(r: Request) {
-  // The second name is how the key was first saved in Vercel. Secrets there cannot be renamed.
-  const key = process.env.NEARAI_API_KEY || process.env.MEARAI_API_KEY, u = new URL(r.url), i = u.pathname.indexOf("/api/near/v1/");
+  const key = nearKey(), u = new URL(r.url), i = u.pathname.indexOf("/api/near/v1/");
   const address = (() => { try { return read(r.headers.get("cookie")); } catch { return null; } })();
   if (r.method !== "GET" && !sameSite(r)) return no("Wrong site.", 403);
   if (i < 0) {
